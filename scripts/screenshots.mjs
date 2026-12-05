@@ -114,9 +114,12 @@ const shots = [
   { file: "mini-card-unraid-dark", type: "nas-mini-card", theme: "dark", width: 380, config: {}, mock: "unraid" },
 ];
 
-const browser = await chromium.launch(
-  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
-);
+// --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is
+// redrawn over its previous content, so anti-aliased edges depended on the frames drawn before (CI timing).
+const browser = await chromium.launch({
+  args: ["--disable-partial-raster"],
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+});
 
 // A screenshot is only rewritten when its pixels change: two encodings of the same image (another libpng or
 // zlib) differ in bytes, not on screen. The browser decodes both PNGs and compares their pixels.
@@ -204,10 +207,16 @@ for (const gif of gifs) {
   const dir = mkdtempSync(join(tmpdir(), "nas-frames-"));
   const frames = Math.round(FPS * SECONDS);
   for (let i = 0; i < frames; i++) {
-    // document.getAnimations() leaves out the card's shadow tree (the spinning fans): its own list is added.
+    // document.getAnimations() leaves out the shadow trees (the card's spinning fans): every shadow root, nested ones
+    // included, adds its own list. A root's list also holds the animations of ::before / ::after.
     await page.evaluate((t) => {
-      const card = document.querySelector("#root > *");
-      for (const a of [...document.getAnimations(), ...(card?.shadowRoot?.getAnimations() ?? [])]) {
+      const anims = new Set();
+      const walk = (root) => {
+        for (const a of root.getAnimations()) anims.add(a);
+        for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+      };
+      walk(document);
+      for (const a of anims) {
         a.pause();
         a.currentTime = t;
       }
