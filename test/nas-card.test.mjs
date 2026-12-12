@@ -2495,3 +2495,25 @@ test("Unraid Management Agent: disk names from disk_name, system status, buttons
   assert.doesNotMatch(html, /Unraid 7\.2\.0<\/span><span>Unraid 7\.2\.0/); // the model is the OS: written once
   assert.match(html, /<span class="txt">Normal</);
 });
+
+test("charter: no filled button in the confirmation, Cancel neutral and the action in red outline", async () => {
+  const hass = await registryHass("synology");
+  const el = new NasCard();
+  el._config = {};
+  el._hass = { ...hass, callService: () => {} };
+  el._update = () => {
+    el.html = el._render();
+  };
+  el.shadowRoot.querySelector = () => null;
+  el._update();
+  el._confirmReboot();
+  const rule = (sel) =>
+    [...el.html.matchAll(new RegExp(`(?:^|[}\\n])\\s*${sel.replace(/[.()]/g, "\\$&")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
+  const act = rule(".modal button.act");
+  assert.match(act, /background: transparent/);
+  assert.match(act, /border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  assert.match(act, /border-radius: 18px/);
+  assert.match(rule(".modal button.danger"), /border-color: color-mix\(in srgb, var\(--nas-crit\) 60%, transparent\)/);
+  for (const sel of [".modal button.danger", ".modal button.cancel"]) assert.doesNotMatch(rule(sel), /background/, sel);
+  el._closeDialog(true);
+});
