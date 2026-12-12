@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.28.2 - 2026-12-12
+
+### Fixes
+- **The cards no longer stay in English on the first opening of the app**: only English ships in the bundle, every other language is fetched when a card first needs it, and the cards are redrawn once it is in. That redraw only reached the cards attached to the page, while Home Assistant builds a view's cards and gives them their state before attaching them (one by one in the masonry view, and a cached view keeps them detached): a card drawn in English meanwhile kept English until the page was reloaded. Every card and visual editor configured so far is now redrawn, attached or not; the language picked in Home Assistant's profile is fetched at start-up even when the page does not show it yet; and a language file that fails to load (a cold start, a network hiccup) is fetched again a few times, with a growing delay.
+- **Outline buttons in the restart and shut down confirmation, as on the other ha-* cards**: Cancel and the action have a thin outline on a see-through face (no filled face any more), the action with a red outline and text, a hovered button a light tinted face; 18 px radius, same size.
+
 ## 1.28.1 - 2026-12-10
 
 ### Fixes

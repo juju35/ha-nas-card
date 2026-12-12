@@ -177,11 +177,15 @@ export const DIALOG_STYLE = `
   .modal h3 .icon { width: 20px; height: 20px; color: var(--nas-crit); }
   .modal .hint { font-size: 13px; color: var(--secondary-text-color); line-height: 1.4; }
   .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px; }
-  .modal button.act { border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-  .modal button.cancel { background: var(--secondary-background-color, rgba(127,127,127,.12)); color: var(--primary-text-color); }
-  .modal button.danger { background: color-mix(in srgb, var(--nas-crit) 16%, transparent); color: var(--primary-text-color); }
-  .modal button.cancel:hover { background: color-mix(in srgb, var(--secondary-text-color) 16%, var(--secondary-background-color, transparent)); }
-  .modal button.danger:hover { background: color-mix(in srgb, var(--nas-crit) 26%, transparent); }
+  /* No filled button (ha-* charter): an outline on a see-through face, a light accent face when hovered; the
+     confirmation (reboot, shut down) has a red outline and text. The padding is 1 px less than before the outline. */
+  .modal button.act { border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); border-radius: 18px;
+                      padding: 7px 13px; box-sizing: border-box; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+                      background: transparent; color: var(--primary-text-color); }
+  .modal button.cancel:hover { background: color-mix(in srgb, var(--nas-accent) 8%, transparent); border-color: color-mix(in srgb, var(--nas-accent) 40%, transparent); }
+  .modal button.danger { border-color: color-mix(in srgb, var(--nas-crit) 60%, transparent);
+                         color: color-mix(in srgb, var(--nas-crit) 40%, var(--primary-text-color, #212121)); }
+  .modal button.danger:hover { background: color-mix(in srgb, var(--nas-crit) 8%, transparent); }
   .modal button.act:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 `;
 // A click inside a dialog (more-info opened from the card, say) is not a click outside the card.
