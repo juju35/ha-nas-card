@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.29.1 - 2026-12-20
+
+### Fixes
+- Information section (#122): when health is not good (security or server status, or a volume's RAID), the Health tile's shield turns into the red alert shield (`mdi:shield-alert-outline`).
+
 ## 1.29.0 - 2026-12-20
 
 ### Features

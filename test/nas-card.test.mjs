@@ -2643,3 +2643,18 @@ test("folding the mini card folds its Information section too", async () => {
   el._zoomClick(zoomButton());
   assert.doesNotMatch(el.html, /class="info"/);
 });
+
+test("Information: the health shield turns into the red alert shield when health is not good (#122)", async () => {
+  const hass = structuredClone(await registryHass("synology"));
+  hass.states["sensor.diskstation_volume_1_status"] = { ...hass.states["sensor.diskstation_volume_1_status"], state: "normal" };
+  const el = new NasCard();
+  el._config = {};
+  el._hass = hass;
+  el._infoOpen = true;
+  const head = () => el._render().match(/<div class="ihead( crit)?"><svg class="icon "[^>]*><path d="([^"]*)"\/><\/svg><span>Health<\/span>/) ?? [];
+  assert.equal(head()[1], undefined);
+  assert.match(head()[2], /^M10,17L6,13/);
+  hass.states["sensor.diskstation_volume_1_status"].state = "degrade";
+  assert.equal(head()[1], " crit");
+  assert.match(head()[2], /M11,7H13V13H11V7M11,15H13V17H11V15Z$/);
+});
