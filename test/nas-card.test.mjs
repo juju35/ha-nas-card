@@ -2669,4 +2669,5 @@ test("Information: the health shield turns into the red alert shield when health
   hass.states["sensor.diskstation_volume_1_status"].state = "normal";
   hass.states["binary_sensor.diskstation_security_status"] = { ...hass.states["binary_sensor.diskstation_security_status"], state: "on" };
   assert.equal(head()[1], " crit");
+  assert.match(el._render(), /<span>Security<\/span><b class="crit" title="[^"]+">/);
 });

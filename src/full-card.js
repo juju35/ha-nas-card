@@ -289,7 +289,8 @@ export class NasCard extends NasBase {
     const levels = [];
     const status = this._s(sc.server_status);
     if (status) {
-      const cls = this._statusClass(nas, status);
+      // A security or server status problem is an alert here: red like the shield it turns (amber elsewhere on the card).
+      const cls = this._statusClass(nas, status) === "warn" ? "crit" : this._statusClass(nas, status);
       levels.push(cls);
       rows.push(kv(this._t(nas.brand === "synology" ? "security" : "status"), this._statusText(status, nas.brand), cls, status.entity_id));
     }
