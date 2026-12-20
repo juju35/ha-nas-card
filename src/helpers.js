@@ -247,11 +247,13 @@ export const diskHealth = (hass, d) => {
 
 // Drive health checks of a disk, as chips (#122): its status or SMART word, the Synology bad sector and remaining life
 // threshold binary sensors (on = problem) and the Unraid problem flag. Only the checks the integration exposes; a
-// check without value is left out. Each: { key, cls: "fine" | "crit", word } (word: the integration's own status word).
+// check without value is left out. Each: { key, cls: "fine" | "crit", word, id } (word: the integration's own status word).
 export const diskChecks = (hass, d) => {
   const st = (k) => (d[k] ? hass.states[d[k]] : undefined);
   const out = [];
-  const word = [st("status"), st("smart")].find((s) => s && !NO_VALUE.has(s.state));
+  // Status and SMART status (Synology reports both): one chip, the failing one when either fails.
+  const words = [st("status"), st("smart")].filter((s) => s && !NO_VALUE.has(s.state));
+  const word = words.find((s) => !isOk(s)) || words[0];
   if (word) out.push({ key: "status", cls: isOk(word) ? "fine" : "crit", word: String(word.state), id: word.entity_id });
   for (const [k, ok, bad] of [
     ["bad_sectors", "sectors_ok", "bad_sectors"],

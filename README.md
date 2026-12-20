@@ -201,7 +201,7 @@ language: fr
 | `show_volumes` | both | `true` | Volumes and used space |
 | `show_disks` | both | `true` | Disks details |
 | `show_fans` | both | `true` | Fans speed |
-| `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line; `false` puts the uptime back on that line. Needs the system section (`show_system`). The address comes from `url`, else from Home Assistant (UGREEN, Synology) |
+| `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line (on a line of its own with `show_system: false`); `false` puts the uptime back on that line. The address comes from `url`, else from Home Assistant (UGREEN, Synology), else from the NAS's Ping sensor (`online_entity` or the one found automatically: QNAP, ASUSTOR) |
 | `show_storage` | mini | `true` | Overall storage usage bar |
 | `zoom` | mini | `true` | Detail button at the top right: switches to the full card and back (`false` removes it). The full card's options (`show_system`, `show_volumes`, `show_disks`, `show_fans`, thresholds…) apply to the zoomed view and are also set in the mini card's visual editor |
 | `thresholds` | both | See [Thresholds](#thresholds) | Orange (`warning`) and red (`critical`) levels per reading: `cpu`, `ram`, `temperature` (CPU / system), `disk_temperature` and `volume` (volumes, and the mini card storage bar); set only the values to change |

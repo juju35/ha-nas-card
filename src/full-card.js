@@ -104,6 +104,10 @@ export const FULL_STYLE = `
   }
 `;
 
+// An IPv4 or IPv6 address, or a dotted host name ("nas.home.lan"): what a Ping sensor's device or attribute is
+// recognised as an address by. A plain name ("My NAS") is not one.
+export const HOST_RE = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[\da-f]*:[\da-f:]+|(?=[a-z\d-]*[a-z])[a-z\d-]+(?:\.[a-z\d-]+)+)$/i;
+
 export class NasCard extends NasBase {
   constructor() {
     super();
@@ -166,6 +170,7 @@ export class NasCard extends NasBase {
     const net = c.show_network !== false;
     const hist = this._histFor(nas.scalars, sys, net);
     if (sys) parts.push(this._system(nas, hist));
+    else if (c.show_info !== false) parts.push(this._infoAlone(nas));
     if (net) parts.push(this._network(nas, hist));
     if (c.show_volumes !== false) parts.push(this._volumes(nas));
     if (c.show_disks !== false) parts.push(this._disks(nas));
@@ -198,14 +203,8 @@ export class NasCard extends NasBase {
     const runtime = durationSeconds(this._s(sc.runtime)) ?? bootAge(this._s(sc.boot));
     const info = this._config.show_info === false ? null : this._infoTiles(nas, runtime);
     const facts = [];
-    if (info) {
-      const label = esc(this._t("information"));
-      facts.push(
-        `<button type="button" class="info-toggle" data-action="info" aria-expanded="${this._infoOpen}" aria-label="${label}">${svgIcon(
-          this._infoOpen ? ICONS.chevronDown : ICONS.chevronRight
-        )}${svgIcon(ICONS.info, "lead")}${label}</button>`
-      );
-    } else if (runtime !== null)
+    if (info) facts.push(this._infoToggle());
+    else if (runtime !== null)
       facts.push(
         `<span class="clickable" role="button" tabindex="0" data-entity="${sc.runtime || sc.boot}">${svgIcon(ICONS.timer)}${this._t("uptime")} ${fmtUptime(
           runtime,
@@ -244,6 +243,21 @@ export class NasCard extends NasBase {
     </div>`;
   }
 
+  _infoToggle() {
+    const label = esc(this._t("information"));
+    return `<button type="button" class="info-toggle" data-action="info" aria-expanded="${this._infoOpen}">${svgIcon(
+      this._infoOpen ? ICONS.chevronDown : ICONS.chevronRight
+    )}${svgIcon(ICONS.info, "lead")}${label}</button>`;
+  }
+
+  // The Information section without the system section (show_system: false): its toggle on a line of its own.
+  _infoAlone(nas) {
+    const sc = nas.scalars;
+    const info = this._infoTiles(nas, durationSeconds(this._s(sc.runtime)) ?? bootAge(this._s(sc.boot)));
+    if (!info) return "";
+    return `<div><div class="facts">${this._infoToggle()}</div>${this._infoOpen ? `<div class="info">${info}</div>` : ""}</div>`;
+  }
+
   // The tiles of the Information section (#122): network address, health, uptime and OS. Only the tiles with something
   // to show; an empty string when none has (then no toggle at all).
   _infoTiles(nas, runtime) {
@@ -252,17 +266,18 @@ export class NasCard extends NasBase {
     const kv = (k, v, cls = "", id = "") =>
       `<div class="kv${id ? " clickable" : ""}"${id ? ` role="button" tabindex="0" data-entity="${id}"` : ""}><span>${esc(k)}</span><b class="${cls}" title="${esc(v)}">${esc(v)}</b></div>`;
     const tiles = [];
-    // Network: the host of the NAS interface (the card's url, else the device's configuration_url), a link to it.
-    const href = webUrl(this._config.url) || deviceUrl(this._hass, nas);
-    const host = urlHost(href);
-    if (host)
+    // Network: the local address, a link to the NAS interface when there is one.
+    const addr = this._infoAddress(nas);
+    if (addr)
       tiles.push(
         tile(
           ICONS.lan,
           this._t("network"),
-          `<div class="kv"><span>${esc(this._t("local_address"))}</span><b><a href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(
-            this._t("open_nas")
-          )}">${esc(host)}</a></b></div>`
+          `<div class="kv"><span>${esc(this._t("local_address"))}</span><b title="${esc(addr.host)}">${
+            addr.href
+              ? `<a href="${esc(addr.href)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_nas"))}">${esc(addr.host)}</a>`
+              : esc(addr.host)
+          }</b></div>`
         )
       );
     // Health: the server status (the security status on Synology) and the worst RAID of the volumes.
@@ -305,6 +320,22 @@ export class NasCard extends NasBase {
     }
     if (osRows.length) tiles.push(tile(ICONS.monitor, m ? m[1] : this._t("system"), osRows.join("")));
     return tiles.join("");
+  }
+
+  // Local address of the NAS: the host of its interface (the card's url, else the device's configuration_url: UGREEN,
+  // Synology), else the host its Ping sensor watches (online_entity or the one found by name), as an address or a
+  // name, from the sensor's attributes or its device (the Ping integration names the device after the host). QNAP's
+  // and ASUSTOR's integrations expose no address of their own.
+  _infoAddress(nas) {
+    const href = webUrl(this._config.url) || deviceUrl(this._hass, nas);
+    const host = urlHost(href);
+    if (host) return { host, href };
+    const ping = this._pingEntity(nas);
+    const st = this._s(ping);
+    if (!st) return null;
+    const dev = this._hass.devices?.[this._hass.entities?.[ping]?.device_id];
+    const found = [st.attributes?.ip_address, st.attributes?.host, dev?.name].map((v) => String(v || "").trim()).find((v) => HOST_RE.test(v));
+    return found ? { host: found, href: null } : null;
   }
 
   _network(nas, hist = null) {

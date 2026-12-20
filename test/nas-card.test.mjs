@@ -2548,7 +2548,7 @@ test("Information section (#122): a folded toggle on the power line, four Synolo
   assert.match(el.html, /aria-expanded="true"/);
   const info = el.html.match(/<div class="info">([\s\S]*?)<\/div>\s*<\/div>\s*<div>/)?.[1] ?? el.html;
   // Network: the host of the device's configuration_url, linking to the NAS interface.
-  assert.match(info, /Local address<\/span><b><a href="https:\/\/192\.168\.1\.20:5001"[^>]*>192\.168\.1\.20<\/a>/);
+  assert.match(info, /Local address<\/span><b title="192\.168\.1\.20"><a href="https:\/\/192\.168\.1\.20:5001"[^>]*>192\.168\.1\.20<\/a>/);
   // Health: the security status and the volumes' RAID state.
   assert.match(info, /<span>Security<\/span><b class="ok" title="Normal">Normal</);
   assert.match(info, /<span>Volumes<\/span><b class="ok" title="Normal">Normal</);
@@ -2593,4 +2593,53 @@ test("drive health chips (#122): grey while fine, red on bad sectors, none for a
   ug._config = {};
   ug._hass = { states, language: "en" };
   assert.doesNotMatch(ug._disks(discover(ug._hass, "")), /class="checks"/);
+});
+
+test("Information without the system section, and the QNAP address from its Ping sensor (#122)", async () => {
+  const hass = structuredClone(await registryHass("qnap"));
+  const el = new NasCard();
+  el._hass = hass;
+  // No address of its own (no configuration_url): no Network tile.
+  el._config = {};
+  el._infoOpen = true;
+  assert.doesNotMatch(el._render(), /Local address/);
+  // The Ping sensor set as online_entity: its device is named after the host it watches.
+  hass.states["binary_sensor.qnap_ping"] = { entity_id: "binary_sensor.qnap_ping", state: "on", attributes: { device_class: "connectivity" } };
+  hass.entities["binary_sensor.qnap_ping"] = { entity_id: "binary_sensor.qnap_ping", platform: "ping", device_id: "ping_dev" };
+  hass.devices.ping_dev = { id: "ping_dev", name: "192.168.1.30" };
+  el._config = { online_entity: "binary_sensor.qnap_ping" };
+  assert.match(el._render(), /Local address<\/span><b title="192\.168\.1\.30">192\.168\.1\.30<\/b>/);
+  // A device name that is no address is not shown; an ip_address attribute is.
+  hass.devices.ping_dev.name = "My NAS";
+  assert.doesNotMatch(el._render(), /Local address/);
+  hass.states["binary_sensor.qnap_ping"].attributes.ip_address = "nas.home.lan";
+  assert.match(el._render(), /<b title="nas\.home\.lan">nas\.home\.lan<\/b>/);
+  // show_system: false keeps the section, its toggle on a line of its own, without the gauges.
+  el._config = { online_entity: "binary_sensor.qnap_ping", show_system: false };
+  const html = el._render();
+  assert.doesNotMatch(html, /class="gauges"/);
+  assert.match(html, /<div class="facts"><button type="button" class="info-toggle" data-action="info" aria-expanded="true">/);
+  assert.match(html, /<span>Uptime<\/span>/);
+  el._config = { show_system: false, show_info: false };
+  assert.doesNotMatch(el._render(), /class="info-toggle"/);
+});
+
+test("drive health chips: a failing SMART status shows even when the drive status is normal", async () => {
+  const hass = structuredClone(await registryHass("synology"));
+  const el = new NasCard();
+  el._config = {};
+  el._hass = hass;
+  hass.states["sensor.diskstation_drive_1_status_smart"] = { ...hass.states["sensor.diskstation_drive_1_status_smart"], state: "failing" };
+  assert.match(el._disks(discover(hass, "")), /<div class="checks"><span class="chip crit"[^>]*>failing<\/span>/);
+});
+
+test("folding the mini card folds its Information section too", async () => {
+  const el = await zoomCard();
+  el._zoomClick(zoomButton());
+  el._setInfo(true);
+  assert.match(el.html, /class="info"/);
+  el._zoomClick(zoomButton());
+  assert.equal(el._infoOpen, false);
+  el._zoomClick(zoomButton());
+  assert.doesNotMatch(el.html, /class="info"/);
 });
