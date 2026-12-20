@@ -2657,4 +2657,16 @@ test("Information: the health shield turns into the red alert shield when health
   hass.states["sensor.diskstation_volume_1_status"].state = "degrade";
   assert.equal(head()[1], " crit");
   assert.match(head()[2], /M11,7H13V13H11V7M11,15H13V17H11V15Z$/);
+  // A rebuild means lost redundancy: red; a routine data scrubbing or sync is no health problem.
+  hass.states["sensor.diskstation_volume_1_status"].state = "rebuilding";
+  assert.equal(head()[1], " crit");
+  for (const state of ["data_scrubbing", "syncing", "expanding"]) {
+    hass.states["sensor.diskstation_volume_1_status"].state = state;
+    assert.equal(head()[1], undefined, state);
+    assert.match(head()[2], /^M10,17L6,13/, state);
+  }
+  // The security status alone (a warn row) turns it too.
+  hass.states["sensor.diskstation_volume_1_status"].state = "normal";
+  hass.states["binary_sensor.diskstation_security_status"] = { ...hass.states["binary_sensor.diskstation_security_status"], state: "on" };
+  assert.equal(head()[1], " crit");
 });

@@ -109,6 +109,9 @@ export const FULL_STYLE = `
 // recognised as an address by. A plain name ("My NAS") is not one.
 export const HOST_RE = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[\da-f]*:[\da-f:]+|(?=[a-z\d-]*[a-z])[a-z\d-]+(?:\.[a-z\d-]+)+)$/i;
 
+// RAID states (not crit) that still mean the volume lost its redundancy or is abnormal: the health shield turns red.
+const RAID_ALERT_KEYS = new Set(["raid_rebuilding", "raid_repairing", "status_problem"]);
+
 export class NasCard extends NasBase {
   constructor() {
     super();
@@ -300,7 +303,9 @@ export class NasCard extends NasBase {
       const worst = this._worstRaid(nas);
       const known = raidIds.map((id) => raidState(this._s(id))).filter((r) => r && r.cls !== "na");
       if (worst) {
-        levels.push(worst.rs.cls);
+        // A routine task (data scrubbing, consistency check, sync, another task in progress) is no health problem:
+        // its row stays amber, the shield does not turn. Degraded, crashed, rebuilding, repairing or abnormal does.
+        levels.push(worst.rs.cls === "crit" || RAID_ALERT_KEYS.has(worst.rs.key) ? "crit" : "ok");
         rows.push(kv(this._t("volumes"), this._raidText(worst.rs), worst.rs.cls, worst.id));
       }
       else if (known.length) rows.push(kv(this._t("volumes"), this._t("status_ok"), "ok", raidIds[0]));
