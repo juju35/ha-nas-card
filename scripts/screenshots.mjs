@@ -56,7 +56,7 @@ async function openCard(browser, s) {
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, mock, dark, zoom }) => {
+    ({ type, config, mock, dark, zoom, info }) => {
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
       // Recorder statistics, one 5-minute period after the other up to now: a plausible 24 h rate curve for each
@@ -83,8 +83,13 @@ async function openCard(browser, s) {
         el.shadowRoot
           .querySelector(".zoom")
           .dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+      // The Information section unfolded by a mouse click on its toggle (#122).
+      if (info)
+        el.shadowRoot
+          .querySelector(".info-toggle")
+          .dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
     },
-    { type: s.type, config: s.config, mock: mocks[s.mock ?? "ugreen"], dark: s.theme === "dark", zoom: !!s.zoom }
+    { type: s.type, config: s.config, mock: mocks[s.mock ?? "ugreen"], dark: s.theme === "dark", zoom: !!s.zoom, info: !!s.info }
   );
   return page;
 }
@@ -98,6 +103,8 @@ const shots = [
   { file: "mini-card-zoom-dark", type: "nas-mini-card", theme: "dark", width: 460, config: {}, zoom: true },
   { file: "card-synology", type: "nas-card", theme: "light", width: 460, config: {}, mock: "synology" },
   { file: "card-synology-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "synology" },
+  { file: "card-synology-info", type: "nas-card", theme: "light", width: 460, config: {}, mock: "synology", info: true },
+  { file: "card-synology-info-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "synology", info: true },
   { file: "mini-card-synology", type: "nas-mini-card", theme: "light", width: 380, config: {}, mock: "synology" },
   { file: "mini-card-synology-dark", type: "nas-mini-card", theme: "dark", width: 380, config: {}, mock: "synology" },
   { file: "card-qnap", type: "nas-card", theme: "light", width: 460, config: {}, mock: "qnap" },

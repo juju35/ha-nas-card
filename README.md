@@ -51,6 +51,8 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 - RAID state of each volume as a coloured chip: healthy (green), a background task such as syncing, rebuilding, repairing or checking (orange), degraded or crashed (red); the mini card shows the worst unhealthy one in its footer. From the storage pool status on UGREEN and the volume status on Synology DSM and ASUSTOR (QNAP's integration reports none)
 - Disks with model, status, temperature, size and power-on hours; the status dot turns red on any disk problem (on Synology also the SMART status and the bad sector / remaining life thresholds); a volume or disk without status entity has no dot
 - UGREEN and Synology: an « Update available » chip when UGOS or DSM has an update (click for its more-info dialog), and reboot and shutdown buttons at the end of the system facts, each with a confirmation popup at the top of the card
+- **Information** section, folded by default behind a toggle on the line of the reboot and shutdown buttons: the NAS local address (a link to its web interface), its health (server or security status and the worst RAID state), its uptime and its OS (version and whether it is up to date); a click outside the card folds it again. On the mini card, in its zoomed view
+- Drive health chips on Synology DSM (and Unraid): status, bad sectors and remaining life, grey while fine, red on a problem
 - Fans speed (CPU fan and case fans, UGREEN)
 - Status pill: the server status (UGREEN, QNAP), the security status (Synology), the array state (Unraid) or the system status (Unraid Management Agent); the ASUSTOR integration reports none
 - Colors turn orange / red when a threshold is crossed (CPU, RAM, temperatures, volume usage)
@@ -150,6 +152,7 @@ show_network: true
 show_volumes: true
 show_disks: true
 show_fans: true
+show_info: true
 thresholds:
   cpu:
     warning: 60
@@ -198,6 +201,7 @@ language: fr
 | `show_volumes` | both | `true` | Volumes and used space |
 | `show_disks` | both | `true` | Disks details |
 | `show_fans` | both | `true` | Fans speed |
+| `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line; `false` puts the uptime back on that line. Needs the system section (`show_system`). The address comes from `url`, else from Home Assistant (UGREEN, Synology) |
 | `show_storage` | mini | `true` | Overall storage usage bar |
 | `zoom` | mini | `true` | Detail button at the top right: switches to the full card and back (`false` removes it). The full card's options (`show_system`, `show_volumes`, `show_disks`, `show_fans`, thresholds…) apply to the zoomed view and are also set in the mini card's visual editor |
 | `thresholds` | both | See [Thresholds](#thresholds) | Orange (`warning`) and red (`critical`) levels per reading: `cpu`, `ram`, `temperature` (CPU / system), `disk_temperature` and `volume` (volumes, and the mini card storage bar); set only the values to change |
@@ -288,6 +292,12 @@ DS923+ set up with Synology DSM: the volume and the drives come from the NAS chi
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology.png" alt="card synology" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-dark.png" alt="card synology dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-synology.png" alt="mini card synology" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-synology-dark.png" alt="mini card synology dark" width="400"> |
+
+The Information section unfolded (local address, health, uptime, DSM version and update), and the drive health chips:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-info.png" alt="card synology information section" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-info-dark.png" alt="card synology information section dark" width="400"> |
 
 Drawn Synology models (black DS towers, RS rackmounts):
 

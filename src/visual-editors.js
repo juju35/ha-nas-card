@@ -214,13 +214,13 @@ export class NasEditorBase extends HTMLElement {
 
 export class NasCardEditor extends NasEditorBase {
   static get toggles() {
-    return ["show_system", "show_network", "show_history", "show_volumes", "show_disks", "show_fans", "show_shutdown"];
+    return ["show_system", "show_network", "show_history", "show_volumes", "show_disks", "show_fans", "show_info", "show_shutdown"];
   }
 }
 
 export class NasMiniCardEditor extends NasEditorBase {
   static get toggles() {
     // The compact view's own toggles, then the full card's sections, shown by the zoomed view.
-    return ["show_storage", "show_system", "show_network", "show_history", "show_volumes", "show_disks", "show_fans", "show_shutdown", "zoom"];
+    return ["show_storage", "show_system", "show_network", "show_history", "show_volumes", "show_disks", "show_fans", "show_info", "show_shutdown", "zoom"];
   }
 }

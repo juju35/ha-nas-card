@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.29.0 - 2026-12-20
+
+### Features
+- **Information section** (#122): a toggle on the line of the restart and shut down buttons, folded by default, opens four tiles — the NAS local address (a link to its web interface, from the `url` option or Home Assistant), its health (server or security status, and the worst RAID state of the volumes), its uptime and its OS (DSM, UGOS, QTS, ADM or Unraid version, up to date or the version on offer). A click outside the card, or leaving the page, folds it again. The uptime moves into it, and the update chip keeps the alert alone (its version is in the OS tile). `show_info: false` brings back the former line; also in the mini card's zoomed view and editor.
+- **Drive health chips** (#122): each drive tile lists the checks its integration exposes — status, bad sectors and remaining life on Synology DSM, the health flag on Unraid — grey while fine, red on a problem. A lone status word, already told by the dot, adds none.
+
 ## 1.28.2 - 2026-12-12
 
 ### Fixes

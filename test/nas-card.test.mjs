@@ -1448,7 +1448,11 @@ test("Synology: update chip when DSM has an update, reboot button with a confirm
   };
   el.shadowRoot.querySelector = () => null;
   el._update();
-  assert.match(el.html, /class="chip upd clickable" role="button" tabindex="0" data-entity="update.diskstation_dsm_update">[\s\S]*Update available · DSM 7.2.2-72806 Update 4/);
+  // The version is in the Information section's OS tile; the chip keeps the alert alone, or the version without the section.
+  assert.match(el.html, /class="chip upd clickable" role="button" tabindex="0" data-entity="update.diskstation_dsm_update">[\s\S]*?Update available<\/span>/);
+  el._config = { show_info: false };
+  assert.match(el._render(), /Update available · DSM 7.2.2-72806 Update 4/);
+  el._config = {};
   assert.match(el.html, /<button class="action" data-action="reboot" title="Restart the NAS" aria-label="Restart the NAS">/);
   assert.doesNotMatch(el.html, /class="backdrop"/);
   // The button opens the popup, at the top of the card (right after the header); cancel closes it.
@@ -1621,7 +1625,10 @@ test("UGREEN: update chip while the Update Available sensor is True, with the av
   const el = new NasCard();
   el._config = {};
   el._hass = { states, language: "en" };
+  assert.match(el._render(), /data-entity="sensor.upd_nas_update_available">[\s\S]*?Update available<\/span>/);
+  el._config = { show_info: false };
   assert.match(el._render(), /data-entity="sensor.upd_nas_update_available">[\s\S]*Update available · 1.21.0.0050/);
+  el._config = {};
   const mini = new NasMiniCard();
   mini._config = {};
   mini._hass = { states, language: "en" };
@@ -1881,7 +1888,14 @@ test("ASUSTOR card: ADM version, uptime from days, RAID chip, idle disk healthy,
   el._hass = hass;
   const html = el._render();
   assert.match(html, /ADM 5\.1\.0\.RN42/);
-  assert.match(html, /Uptime: 12 d 7 h/);
+  // The uptime is in the Information section (folded by default), or on the facts line without it.
+  assert.doesNotMatch(html, /12 d 7 h/);
+  el._infoOpen = true;
+  assert.match(el._render(), /<span>Uptime<\/span><\/div><div class="big[^>]*>12 d 7 h</);
+  el._infoOpen = false;
+  el._config = { show_info: false };
+  assert.match(el._render(), /Uptime: 12 d 7 h/);
+  el._config = {};
   assert.match(html, /<span class="tag">RAID5<\/span>/);
   assert.match(html, /<span class="tag">btrfs<\/span>/);
   assert.match(html, /chip raid clickable ok/);
@@ -2516,4 +2530,67 @@ test("charter: no filled button in the confirmation, Cancel neutral and the acti
   assert.match(rule(".modal button.danger"), /border-color: color-mix\(in srgb, var\(--nas-crit\) 60%, transparent\)/);
   for (const sel of [".modal button.danger", ".modal button.cancel"]) assert.doesNotMatch(rule(sel), /background/, sel);
   el._closeDialog(true);
+});
+
+test("Information section (#122): a folded toggle on the power line, four Synology tiles once unfolded", async () => {
+  const hass = structuredClone(await registryHass("synology")); // other tests change the shared mock
+  hass.states["sensor.diskstation_volume_1_status"] = { ...hass.states["sensor.diskstation_volume_1_status"], state: "normal" };
+  const el = new NasCard();
+  el._config = {};
+  el._hass = hass;
+  el._update = () => {
+    el.html = el._render();
+  };
+  el._update();
+  assert.match(el.html, /<button type="button" class="info-toggle" data-action="info" aria-expanded="false"/);
+  assert.doesNotMatch(el.html, /class="info"/);
+  el._setInfo(true);
+  assert.match(el.html, /aria-expanded="true"/);
+  const info = el.html.match(/<div class="info">([\s\S]*?)<\/div>\s*<\/div>\s*<div>/)?.[1] ?? el.html;
+  // Network: the host of the device's configuration_url, linking to the NAS interface.
+  assert.match(info, /Local address<\/span><b><a href="https:\/\/192\.168\.1\.20:5001"[^>]*>192\.168\.1\.20<\/a>/);
+  // Health: the security status and the volumes' RAID state.
+  assert.match(info, /<span>Security<\/span><b class="ok" title="Normal">Normal</);
+  assert.match(info, /<span>Volumes<\/span><b class="ok" title="Normal">Normal</);
+  assert.match(info, /<span>Uptime<\/span><\/div><div class="big/);
+  // OS: DSM as the title, its version, and the update the mock offers.
+  assert.match(info, /<span>DSM<\/span><\/div>[\s\S]*?<span>Version<\/span><b class="" title="7\.2\.2-72806 Update 3">/);
+  assert.match(info, /<span>Update<\/span><b class="warn" title="7\.2\.2-72806 Update 4">/);
+  // Folded again by a click outside the card, not by one inside or in a dialog.
+  el._onInfoOutside(click([node("div"), el, node("body")]));
+  assert.equal(el._infoOpen, true);
+  el._onInfoOutside(click([node("ha-more-info-dialog"), node("body")]));
+  assert.equal(el._infoOpen, true);
+  el._onInfoOutside(click([node("div"), node("body")]));
+  assert.equal(el._infoOpen, false);
+  assert.doesNotMatch(el.html, /class="info"/);
+  // An up-to-date DSM; show_info: false brings the uptime back on the facts line.
+  hass.states["update.diskstation_dsm_update"] = { ...hass.states["update.diskstation_dsm_update"], state: "off" };
+  el._infoOpen = true;
+  assert.match(el._render(), /<span>Update<\/span><b class="ok" title="Up to date">/);
+  el._config = { show_info: false };
+  const off = el._render();
+  assert.doesNotMatch(off, /class="info-toggle"|class="info"/);
+  assert.match(off, /Uptime: /);
+});
+
+test("drive health chips (#122): grey while fine, red on bad sectors, none for a status word alone", async () => {
+  const hass = structuredClone(await registryHass("synology")); // other tests change the shared mock
+  const el = new NasCard();
+  el._config = {};
+  el._hass = hass;
+  const nas = discover(hass, "");
+  const html = el._disks(nas);
+  assert.match(html, /<div class="checks"><span class="chip fine"[^>]*>Normal<\/span><span class="chip fine"[^>]*>Sectors OK<\/span>/);
+  hass.states["binary_sensor.diskstation_drive_1_exceeded_max_bad_sectors"] = {
+    ...hass.states["binary_sensor.diskstation_drive_1_exceeded_max_bad_sectors"],
+    state: "on",
+  };
+  assert.match(el._disks(nas), /<span class="chip crit" title="diskstation \(Drive 1\) Exceeded max bad sectors">Bad sectors<\/span>/);
+  // UGREEN: a status word and nothing else, already told by the dot.
+  const { states } = await import("../scripts/mock-states.mjs");
+  const ug = new NasCard();
+  ug._config = {};
+  ug._hass = { states, language: "en" };
+  assert.doesNotMatch(ug._disks(discover(ug._hass, "")), /class="checks"/);
 });

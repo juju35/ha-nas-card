@@ -2,9 +2,10 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { attrBytes, bootAge, diskHealth, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, raidEntity, raidState, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes } from "./helpers.js";
+import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, raidState, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
+import { NO_VALUE } from "./entity-discovery.js";
 import { DEVICE_ID_RE, UNRAID_SIZE_ATTRS, discover, nasValue, volumeUsage } from "./entity-discovery-2.js";
-import { BANNER_STYLE, BASE_STYLE, HIST_REFRESH, HIST_WAIT, HIST_WINDOW, NasBase, histPoints, spark } from "./shared-styles.js";
+import { BANNER_STYLE, BASE_STYLE, HIST_REFRESH, HIST_WAIT, HIST_WINDOW, NasBase, histPoints, inDialog, spark, watchOutside } from "./shared-styles.js";
 import { NET_STYLE } from "./mini-card.js";
 
 export const ring = (pct, cls) => {
@@ -66,6 +67,29 @@ export const FULL_STYLE = `
   .disk .model { font-size: 11px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 2px; }
   .disk .meta { display: flex; justify-content: space-between; font-size: 11px; }
   .disk .temp { color: color-mix(in srgb, var(--c, currentColor) 40%, var(--primary-text-color, #212121)); font-weight: 500; }
+  /* Information (#122): a toggle on the power buttons' line, folded by default, opening four tiles. */
+  .facts > .info-toggle { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; height: 24px;
+                          margin: -2px 0; padding: 0 8px 0 4px; border-radius: 12px; font-weight: 500; color: var(--primary-text-color); }
+  .facts > .info-toggle:hover { background: color-mix(in srgb, var(--nas-accent) 8%, transparent); }
+  .facts > .info-toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
+  .facts > .info-toggle .icon.lead { color: var(--nas-accent); }
+  .info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .info .itile { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; min-width: 0;
+                 background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+  .info .ihead { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .info .ihead .icon { width: 16px; height: 16px; color: var(--nas-accent); }
+  .info .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; min-width: 0; }
+  .info .kv > span { color: var(--secondary-text-color); flex: none; }
+  .info .kv > b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .info .kv > b.ok, .info .kv > b.warn, .info .kv > b.crit { color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
+  .info .big { font-size: 16px; font-weight: 500; }
+  .info a { color: inherit; text-decoration: none; }
+  .info a:hover { text-decoration: underline; }
+  @container (max-width: 260px) { .info { grid-template-columns: minmax(0, 1fr); } }
+  /* Drive health chips (#122): grey while fine, coloured on a problem. */
+  .disk .checks { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 3px; }
+  .disk .checks .chip { font-size: 10px; padding: 0 6px; line-height: 16px; text-transform: none; }
+  .disk .checks .chip.fine { --c: var(--nas-na); color: var(--secondary-text-color); background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent); }
   .fans { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
   .spin { animation: spin 1.6s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -81,6 +105,39 @@ export const FULL_STYLE = `
 `;
 
 export class NasCard extends NasBase {
+  constructor() {
+    super();
+    // Information section (#122): folded by default, unfolded by its toggle, folded again by a click outside the card
+    // (not in a dialog opened from it) and whenever the card leaves the page.
+    this._infoOpen = false;
+    this.shadowRoot.addEventListener("click", (ev) => {
+      if (this._dialog || !ev.composedPath().some((n) => n.dataset?.action === "info")) return;
+      this._setInfo(!this._infoOpen);
+      if (ev.detail === 0) this.shadowRoot.querySelector(".info-toggle")?.focus({ preventScroll: true });
+    });
+    this._onInfoOutside = (ev) => {
+      if (this._dialogClosedBy === ev) return;
+      if (this._infoOpen && !ev.composedPath().includes(this) && !inDialog(ev)) this._setInfo(false);
+    };
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    (this._infoWatch ??= watchOutside(this, (ev) => this._onInfoOutside(ev))).on();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._infoWatch?.off();
+    this._infoOpen = false;
+  }
+
+  _setInfo(open) {
+    if (this._infoOpen === open) return;
+    this._infoOpen = open;
+    this._update(this._sig);
+  }
+
   static getConfigElement() {
     return document.createElement("nas-card-editor");
   }
@@ -139,8 +196,16 @@ export class NasCard extends NasBase {
     const ramUsed = ramUsedBytes(toBytes(this._s(sc.ram_used)), ramTotal, ramAvail, ram);
     const ramLabel = ramUsed !== null && ramTotal !== null ? `${this._t("ram")} · ${ramPair(ramUsed, ramTotal, this._loc())}` : this._t("ram");
     const runtime = durationSeconds(this._s(sc.runtime)) ?? bootAge(this._s(sc.boot));
+    const info = this._config.show_info === false ? null : this._infoTiles(nas, runtime);
     const facts = [];
-    if (runtime !== null)
+    if (info) {
+      const label = esc(this._t("information"));
+      facts.push(
+        `<button type="button" class="info-toggle" data-action="info" aria-expanded="${this._infoOpen}" aria-label="${label}">${svgIcon(
+          this._infoOpen ? ICONS.chevronDown : ICONS.chevronRight
+        )}${svgIcon(ICONS.info, "lead")}${label}</button>`
+      );
+    } else if (runtime !== null)
       facts.push(
         `<span class="clickable" role="button" tabindex="0" data-entity="${sc.runtime || sc.boot}">${svgIcon(ICONS.timer)}${this._t("uptime")} ${fmtUptime(
           runtime,
@@ -153,8 +218,9 @@ export class NasCard extends NasBase {
     const upd = this._updateInfo(nas);
     if (upd)
       facts.push(
+        // With the Information section, the version is in its OS tile: the chip keeps the alert alone.
         `<span class="chip upd clickable" role="button" tabindex="0" data-entity="${upd.id}">${svgIcon(ICONS.update)}${esc(upd.text)}${
-          upd.version ? ` · ${esc(upd.version)}` : ""
+          upd.version && !info ? ` · ${esc(upd.version)}` : ""
         }</span>`
       );
     // The power buttons stay together at the end of the line (and wrap together).
@@ -174,7 +240,71 @@ export class NasCard extends NasBase {
         )}
       </div>
       ${facts.length ? `<div class="facts">${facts.join("")}</div>` : ""}
+      ${info && this._infoOpen ? `<div class="info">${info}</div>` : ""}
     </div>`;
+  }
+
+  // The tiles of the Information section (#122): network address, health, uptime and OS. Only the tiles with something
+  // to show; an empty string when none has (then no toggle at all).
+  _infoTiles(nas, runtime) {
+    const sc = nas.scalars;
+    const tile = (icon, title, body) => `<div class="itile"><div class="ihead">${svgIcon(icon)}<span>${esc(title)}</span></div>${body}</div>`;
+    const kv = (k, v, cls = "", id = "") =>
+      `<div class="kv${id ? " clickable" : ""}"${id ? ` role="button" tabindex="0" data-entity="${id}"` : ""}><span>${esc(k)}</span><b class="${cls}" title="${esc(v)}">${esc(v)}</b></div>`;
+    const tiles = [];
+    // Network: the host of the NAS interface (the card's url, else the device's configuration_url), a link to it.
+    const href = webUrl(this._config.url) || deviceUrl(this._hass, nas);
+    const host = urlHost(href);
+    if (host)
+      tiles.push(
+        tile(
+          ICONS.lan,
+          this._t("network"),
+          `<div class="kv"><span>${esc(this._t("local_address"))}</span><b><a href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(
+            this._t("open_nas")
+          )}">${esc(host)}</a></b></div>`
+        )
+      );
+    // Health: the server status (the security status on Synology) and the worst RAID of the volumes.
+    const rows = [];
+    const status = this._s(sc.server_status);
+    if (status) rows.push(kv(this._t(nas.brand === "synology" ? "security" : "status"), this._statusText(status, nas.brand), this._statusClass(nas, status), status.entity_id));
+    const raidIds = [];
+    for (const pool of Object.values(nas.pools || {}))
+      for (const vol of Object.values(pool.volumes)) {
+        const id = raidEntity(nas, pool, vol);
+        if (id && !raidIds.includes(id)) raidIds.push(id);
+      }
+    if (raidIds.length) {
+      const worst = this._worstRaid(nas);
+      const known = raidIds.map((id) => raidState(this._s(id))).filter((r) => r && r.cls !== "na");
+      if (worst) rows.push(kv(this._t("volumes"), this._raidText(worst.rs), worst.rs.cls, worst.id));
+      else if (known.length) rows.push(kv(this._t("volumes"), this._t("status_ok"), "ok", raidIds[0]));
+    }
+    if (rows.length) tiles.push(tile(ICONS.shield, this._t("health"), rows.join("")));
+    if (runtime !== null)
+      tiles.push(
+        tile(
+          ICONS.timer,
+          this._t("uptime").replace(/\s*[:：]\s*$/, ""),
+          `<div class="big clickable" role="button" tabindex="0" data-entity="${sc.runtime || sc.boot}">${fmtUptime(runtime, this._hass, this._config)}</div>`
+        )
+      );
+    // OS: its name as the title (DSM, UGOS, QTS…), the version and whether it is up to date.
+    const version = this._text(sc.version);
+    const os = version ? `UGOS ${version}` : osVersion(nas.info?.version, nas.brand);
+    const m = os?.match(/^(.*?)\s+(\d.*)$/);
+    const osRows = [];
+    if (os) osRows.push(kv(this._t("version"), m ? m[2] : os));
+    const u = this._s(sc.update);
+    if (u && !NO_VALUE.has(u.state)) {
+      const upd = this._updateInfo(nas);
+      // The new version without the OS name the title already gives ("DSM 7.2.2-72806 Update 4" → "7.2.2-72806 Update 4").
+      const next = upd?.version.replace(/^\D*?\s+(?=\d)/, "");
+      osRows.push(upd ? kv(this._t("update"), next || upd.text, "warn", upd.id) : kv(this._t("update"), this._t("up_to_date"), "ok", u.entity_id));
+    }
+    if (osRows.length) tiles.push(tile(ICONS.monitor, m ? m[1] : this._t("system"), osRows.join("")));
+    return tiles.join("");
   }
 
   _network(nas, hist = null) {
@@ -307,6 +437,7 @@ export class NasCard extends NasBase {
           <div class="top">${svgIcon(ICONS.disk)}<span>${esc(this._text(d.label) || d.labelText || this._t("disk_n").replace("{n}", dno))}</span>
             ${health ? `<span class="dot ${health.cls}" title="${esc(health.title ?? this._dotTitle(health.state))}"></span>` : ""}</div>
           <div class="model">${esc(this._text(d.model) || d.modelText || "")}</div>
+          ${this._diskChecks(d)}
           <div class="meta">
             <span class="temp ${this._level("disk_temperature", temp.c)}">${temp.text}</span>
             <span class="muted">${size !== null ? fmtBytes(size, this._loc()) : ""}${
@@ -320,6 +451,17 @@ export class NasCard extends NasBase {
     return `<div><div class="section-title">${svgIcon(ICONS.disk)}${this._t("disks")}</div><div class="disks">${items.join(
       ""
     )}</div></div>`;
+  }
+
+  // Health chips of a drive (#122): what the integration checks (status, bad sectors, remaining life), grey while fine.
+  _diskChecks(d) {
+    const checks = diskChecks(this._hass, d);
+    // A single status word says no more than the dot: chips only when there is more than the status, or a problem.
+    if (!checks.length || (checks.length === 1 && checks[0].cls === "fine")) return "";
+    const text = (c) => (c.key === "status" ? (c.cls === "fine" ? this._t("status_ok") : c.word) : this._t(c.key));
+    return `<div class="checks">${checks
+      .map((c) => `<span class="chip ${c.cls}" title="${esc(this._s(c.id)?.attributes?.friendly_name || text(c))}">${esc(text(c))}</span>`)
+      .join("")}</div>`;
   }
 
   _fans(nas) {

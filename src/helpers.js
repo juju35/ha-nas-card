@@ -245,6 +245,32 @@ export const diskHealth = (hass, d) => {
   return known ? { cls: "ok", title: (words.find((s) => !NO_VALUE.has(s.state)) || known).state } : { cls: "na", state: words[0] || flags[0] };
 };
 
+// Drive health checks of a disk, as chips (#122): its status or SMART word, the Synology bad sector and remaining life
+// threshold binary sensors (on = problem) and the Unraid problem flag. Only the checks the integration exposes; a
+// check without value is left out. Each: { key, cls: "fine" | "crit", word } (word: the integration's own status word).
+export const diskChecks = (hass, d) => {
+  const st = (k) => (d[k] ? hass.states[d[k]] : undefined);
+  const out = [];
+  const word = [st("status"), st("smart")].find((s) => s && !NO_VALUE.has(s.state));
+  if (word) out.push({ key: "status", cls: isOk(word) ? "fine" : "crit", word: String(word.state), id: word.entity_id });
+  for (const [k, ok, bad] of [
+    ["bad_sectors", "sectors_ok", "bad_sectors"],
+    ["low_life", "life_ok", "low_life"],
+  ]) {
+    const s = st(k);
+    if (s && !NO_VALUE.has(s.state)) out.push({ key: s.state === "on" ? bad : ok, cls: s.state === "on" ? "crit" : "fine", id: s.entity_id });
+  }
+  const p = st("problem");
+  if (p && p.state === "on") out.push({ key: "status_problem", cls: "crit", id: p.entity_id });
+  return out;
+};
+
+// Host of a web address (the NAS interface): "https://192.168.1.20:5001" → "192.168.1.20". Null for anything else.
+export const urlHost = (u) => {
+  const m = String(u || "").trim().match(/^https?:\/\/(?:[^@/?#]*@)?(\[[^\]]+\]|[^:/?#]+)/i);
+  return m ? m[1].replace(/^\[|\]$/g, "") : null;
+};
+
 export const svgIcon = (path, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 // NAS pictures: drawn illustrations, one per brand and form factor, picked from the model reported
