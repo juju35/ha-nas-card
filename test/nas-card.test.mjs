@@ -560,7 +560,7 @@ test("I18N parity: every language has exactly the English keys and placeholders"
 test("Serbian: no Latin letters in sr outside names, brands and units, no Cyrillic in sr-Latn", () => {
   // Proper names, brands, acronyms, units and the example URL stay in Latin script in both variants.
   const allowed =
-    /\{\w+\}|https?:\/\/\S+|Home Assistant|UGREEN|Synology|QNAP|ASUSTOR|DSM|NAS|CPU|RAM|URL|\b(?:h|d|min)\b/g;
+    /\{\w+\}|https?:\/\/\S+|Home Assistant|UGREEN|Synology|QNAP|ASUSTOR|OpenMediaVault|DSM|NAS|CPU|RAM|URL|\b(?:h|d|min)\b/g;
   for (const [k, v] of Object.entries(STRINGS.sr)) {
     assert.doesNotMatch(String(v).replace(allowed, ""), /[A-Za-z]/, `sr.${k}: ${v}`);
   }

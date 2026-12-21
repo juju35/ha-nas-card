@@ -16,7 +16,7 @@ export default {
   hours: "h",
   days: "d",
   minutes: "min",
-  no_nas: "No NAS entities found. Is a supported integration (UGREEN NAS, Synology DSM, QNAP or ASUSTOR) installed?",
+  no_nas: "No NAS entities found. Is a supported integration (UGREEN NAS, Synology DSM, OpenMediaVault, QNAP or ASUSTOR) installed?",
   unknown_nas: "NAS not found",
   status_ok: "Normal",
   status_problem: "Warning",
@@ -60,7 +60,7 @@ export default {
   life_ok: "Life OK",
   low_life: "Low life",
   // Editor
-  nas: "NAS (UGREEN, Synology DSM, QNAP or ASUSTOR device)",
+  nas: "NAS (UGREEN, Synology DSM, OpenMediaVault, QNAP or ASUSTOR device)",
   title: "Title (optional, defaults to the NAS name)",
   show_image: "Show NAS picture",
   illustration: "Animated illustration",

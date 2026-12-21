@@ -284,6 +284,7 @@ export const PALETTES = {
   synology: { top: "#45484c", bottom: "#17181a", front: "#101113", tray: "#1e2023", handle: "#34373b", mark: "#6b6f74" },
   qnap: { top: "#3c3f44", bottom: "#1c1e21", front: "#17181b", tray: "#24262a", handle: "#3a3d42", mark: "#8d9196", accent: "#c8a46a" },
   // Unraid runs on any hardware: a dark home-server tower with Unraid's orange strip.
+  omv: { top: "#374659", bottom: "#101823", front: "#172333", tray: "#243348", handle: "#425972", mark: "#98bbd9", accent: "#48b2ed" },
   unraid: { top: "#3a3c40", bottom: "#151618", front: "#121315", tray: "#212326", handle: "#383b40", mark: "#7a7e84", accent: "#f15a2c" },
 };
 export const towerSvg = (bays, p) => {
@@ -497,6 +498,7 @@ export const nasSvg = (model, brand) => {
   // FS is both a Synology and an ASUSTOR prefix (FS6706T): the discovered brand decides.
   const b = (/^FS\d/.test(m) && brand === "asustor" ? "asustor" : brandOfModel(m)) || brand || "ugreen";
   if (b === "asustor") return asustorSvg(m);
+  if (b === "omv") return towerSvg(4, PALETTES.omv);
   if (UNRAID_BRANDS.has(b)) return towerSvg(6, PALETTES.unraid);
   if (b === "synology") return /^RS/.test(m) ? rackSvg(synoRackBays(m), PALETTES.synology) : towerSvg(synoBays(m), PALETTES.synology);
   if (b === "qnap") return /U(-RP)?$/.test(m) ? rackSvg(qnapBays(m), PALETTES.qnap) : towerSvg(qnapBays(m), PALETTES.qnap);
@@ -511,12 +513,13 @@ export const nasSvg = (model, brand) => {
 export const nasPicture = (image, model, brand) =>
   /^(https?:|\/|data:)/.test(image || "") ? image : `data:image/svg+xml,${encodeURIComponent(nasSvg(image || model, brand))}`;
 
-export const BRAND_NAMES = { ugreen: "UGREEN", synology: "Synology", qnap: "QNAP", asustor: "ASUSTOR", unraid: "Unraid", unraid_agent: "Unraid" };
+export const BRAND_NAMES = { ugreen: "UGREEN", synology: "Synology", qnap: "QNAP", asustor: "ASUSTOR", unraid: "Unraid", unraid_agent: "Unraid", omv: "OpenMediaVault" };
 export const BRAND_SITES = {
   ugreen: "https://nas.ugreen.com",
   synology: "https://www.synology.com",
   qnap: "https://www.qnap.com",
   asustor: "https://www.asustor.com",
+  omv: "https://www.openmediavault.org",
   unraid: "https://unraid.net",
   unraid_agent: "https://unraid.net",
 };
@@ -555,6 +558,8 @@ BRAND_LOGOS.asustor = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/20
 // integrations show it.
 BRAND_LOGOS.unraid = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20xml:space=%22preserve%22%20viewBox=%220%20108.3%20512%20295.4%22%3E%3ClinearGradient%20id=%22a%22%20x1=%2291.058%22%20x2=%22420.942%22%20y1=%2293.45%22%20y2=%22423.333%22%20gradientTransform=%22matrix%281%200%200%20-1%200%20514.2%29%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%22%20style=%22stop-color:%23e32929%22/%3E%3Cstop%20offset=%221%22%20style=%22stop-color:%23ff8d30%22/%3E%3C/linearGradient%3E%3Cpath%20d=%22M243.3%20181.9h24.9v147.8h-24.9zM24.9%20329.7H0V181.9h24.9zm96.8%2017.6h24.9v56.4h-24.9zM60.6%20284h24.9v91.3H60.6zm121.7%200h24.9v91.3h-24.9zm304.8-102.1H512v147.8h-24.9zm-96.8-17.2h-24.9v-56.4h24.9zm61.1%2062.9h-24.9v-91h24.9zm-122.1%200h-24.9v-91h24.9z%22%20style=%22fill:url%28%23a%29%22/%3E%3C/svg%3E";
 BRAND_LOGOS.unraid_agent = BRAND_LOGOS.unraid;
+// Dashboard Icons (images/openmediavault.svg).
+BRAND_LOGOS.omv = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xml%3Aspace%3D%22preserve%22%20id%3D%22svg4578%22%20x%3D%220%22%20y%3D%220%22%20version%3D%221.1%22%20viewBox%3D%220%20-0.05%20512%20512%22%3E%3Cstyle%3E.st2%7Bfill%3A%23fff%7D%3C%2Fstyle%3E%3Cg%20id%3D%22layer1%22%20transform%3D%22translate%28-130.696%20-505.148%29%22%3E%3Cpath%20d%3D%22M631.2%201017.1h-489c-6.4%200-11.5-5.1-11.5-11.5v-489c0-6.4%205.1-11.5%2011.5-11.5h489c6.4%200%2011.5%205.1%2011.5%2011.5v489c0%206.4-5.2%2011.5-11.5%2011.5%22%20style%3D%22fill%3A%235dacdf%22%2F%3E%3Cg%20id%3D%22g4145%22%3E%3Cpath%20id%3D%22rect3772-1-2-9-1-9%22%20d%3D%22M187.7%20573.5h398c4.1%200%207.4%203.3%207.4%207.4v360.4c0%204.1-3.3%207.4-7.4%207.4h-398c-4.1%200-7.4-3.3-7.4-7.4V581c0-4.1%203.3-7.5%207.4-7.5z%22%20style%3D%22fill%3Anone%3Bstroke%3A%23fff%3Bstroke-width%3A4.7859%22%2F%3E%3Cg%20id%3D%22g4372%22%20transform%3D%22translate%28-228.617%20-1077.89%29scale%282.34953%29%22%3E%3Cpath%20id%3D%22path23-4-1-6-9-0%22%20d%3D%22M197%20724.4c-1.5%200-2.8%201.1-2.8%202.6v28.3c0%201.4%201.2%202.6%202.8%202.6h129.8c1.5%200%202.8-1.2%202.8-2.6V727c0-1.4-1.2-2.6-2.8-2.6zm15.8%206.8c5.5%200%209.9%204.5%209.9%209.9%200%205.5-4.5%209.9-9.9%209.9-5.5%200-9.9-4.5-9.9-9.9-.1-5.5%204.4-9.9%209.9-9.9m0%204.7c-2.9%200-5.2%202.3-5.2%205.2s2.3%205.2%205.2%205.2%205.2-2.3%205.2-5.2-2.4-5.2-5.2-5.2%22%20class%3D%22st2%22%2F%3E%3Cpath%20id%3D%22path23-4-1-8-7-5%22%20d%3D%22M197%20766c-1.5%200-2.8%201.1-2.8%202.6v28.3c0%201.4%201.2%202.6%202.8%202.6h129.8c1.5%200%202.8-1.2%202.8-2.6v-28.3c0-1.4-1.2-2.6-2.8-2.6zm15.8%206.8c5.5%200%209.9%204.5%209.9%209.9%200%205.5-4.5%209.9-9.9%209.9-5.5%200-9.9-4.5-9.9-9.9-.1-5.5%204.4-9.9%209.9-9.9m0%204.7c-2.9%200-5.2%202.3-5.2%205.2s2.3%205.2%205.2%205.2%205.2-2.3%205.2-5.2c0-2.8-2.4-5.2-5.2-5.2%22%20class%3D%22st2%22%2F%3E%3Cpath%20id%3D%22path23-4-1-8-3-8-73%22%20d%3D%22M197%20807.6c-1.5%200-2.8%201.1-2.8%202.6v28.3c0%201.4%201.2%202.6%202.8%202.6h129.8c1.5%200%202.8-1.2%202.8-2.6v-28.3c0-1.4-1.2-2.6-2.8-2.6zm15.8%206.8c5.5%200%209.9%204.5%209.9%209.9%200%205.5-4.5%209.9-9.9%209.9-5.5%200-9.9-4.5-9.9-9.9-.1-5.5%204.4-9.9%209.9-9.9m0%204.7c-2.9%200-5.2%202.3-5.2%205.2s2.3%205.2%205.2%205.2%205.2-2.3%205.2-5.2c0-2.8-2.4-5.2-5.2-5.2%22%20class%3D%22st2%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E";
 export const UGREEN_LOGO = `<svg viewBox="31.54 11.44 86.93 129.63"><defs><linearGradient id="ug-logo" x1="75" y1="10.18" x2="75" y2="137.54" gradientUnits="userSpaceOnUse">
   <stop offset="0" stop-color="#02f2a6"/><stop offset="1" stop-color="#001509"/></linearGradient></defs>
   <path fill="url(#ug-logo)" d="M36.21,56.43c8.12,16.43,15.61,13.88,24.28,29.62V39.6c0-15.55-12.96-28.15-28.95-28.15v26.39c.26,5.25,.53,10.23,4.67,18.6Zm24.28,78.24v-24.2c.16-12.01-7.13-26.61-16.7-33.75-3.94-3.35-8-6.82-12.25-14.49v37.98c0,19.49,13.67,36.08,32.41,40.86-2.09-1.4-3.45-3.74-3.45-6.39ZM118.46,37.83V11.44c-15.99,0-28.95,12.6-28.95,28.15v46.45c4.25-7.68,8.31-11.15,12.26-14.5,9.57-7.12,16.86-21.77,16.7-33.72Zm-32.41,103.22c18.74-4.77,32.41-21.37,32.41-40.86,0,0,0-37.98,0-37.98-4.25,7.67-8.31,11.14-12.25,14.49-9.61,7.16-16.85,21.76-16.7,33.75v24.2c0,2.65-1.37,4.99-3.45,6.39Z"/></svg>`;

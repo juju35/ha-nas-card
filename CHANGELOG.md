@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.30.0 - 2026-12-21
+
+### Features
+- Show OpenMediaVault servers in NAS Card and NAS Mini Card. Group disks with their server by configuration entry when Home Assistant provides no parent link.
+
 ## 1.29.1 - 2026-12-20
 
 ### Fixes

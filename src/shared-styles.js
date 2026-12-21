@@ -631,6 +631,7 @@ export class NasBase extends HTMLElement {
   // the translated unavailable / unknown state rather than a security warning.
   _statusText(status, brand) {
     if (NO_VALUE.has(status.state)) return this._t(status.state);
+    if (brand === "omv") return this._t(status.state === "on" ? "status_ok" : "status_problem");
     if (brand === "synology") return this._t(String(status.state) === "off" ? "status_ok" : "status_problem");
     if (UNRAID_BRANDS.has(brand)) {
       if (UNRAID_OK_RE.test(String(status.state))) return this._t("status_ok");
