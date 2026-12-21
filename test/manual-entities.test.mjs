@@ -207,7 +207,7 @@ test("editor: every label of the section is translated in every language", () =>
     labels.add(`me_${f.name}`);
     for (const sub of Object.keys(f.selector?.object?.fields || {})) labels.add(`me_${sub}`);
   }
-  assert.equal(Object.keys(STRINGS).length, 22);
+  assert.equal(Object.keys(STRINGS).length, 23);
   for (const [lang, table] of Object.entries(STRINGS)) {
     for (const k of labels) assert.ok(typeof table[k] === "string" && table[k].trim(), `${lang}.${k}`);
   }

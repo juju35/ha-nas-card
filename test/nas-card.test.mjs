@@ -544,7 +544,7 @@ test("the mini card editor offers the full card's sections, used by its zoomed v
 
 test("I18N parity: every language has exactly the English keys and placeholders", () => {
   const keys = Object.keys(STRINGS.en).sort();
-  assert.deepEqual(Object.keys(STRINGS).sort(), ["bg", "cs", "da", "de", "el", "en", "es", "fr", "hu", "it", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sr-Latn", "sv", "uk"]);
+  assert.deepEqual(Object.keys(STRINGS).sort(), ["bg", "cs", "da", "de", "el", "en", "es", "fr", "hu", "it", "ja", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sr-Latn", "sv", "uk"]);
   for (const [l, strings] of Object.entries(STRINGS)) {
     assert.deepEqual(Object.keys(strings).sort(), keys, l);
     for (const k of keys) {
@@ -571,7 +571,7 @@ test("Serbian: no Latin letters in sr outside names, brands and units, no Cyrill
 
 test("language resolution: full code first, then the part before the dash, then English", () => {
   const el = new NasCard();
-  for (const [hl, l] of [["fr-FR", "fr"], ["sr-Latn", "sr-Latn"], ["sr", "sr"], ["pt-BR", "pt"], ["ja", "en"]]) {
+  for (const [hl, l] of [["fr-FR", "fr"], ["sr-Latn", "sr-Latn"], ["sr", "sr"], ["pt-BR", "pt"], ["ga", "en"]]) {
     for (const hass of [{ language: hl }, { locale: { language: hl }, language: "en" }]) {
       el._hass = { states: {}, ...hass };
       el._config = {};
@@ -584,14 +584,14 @@ test("language resolution: full code first, then the part before the dash, then 
   }
   // Italian, Dutch, European Portuguese and Polish: regional variants fall back to the base language,
   // pt-BR to European Portuguese, and an unsupported language to English.
-  for (const [hl, l] of [["it-IT", "it"], ["nl-BE", "nl"], ["pt", "pt"], ["pt-BR", "pt"], ["pl-PL", "pl"], ["sr-Latn", "sr-Latn"], ["ja", "en"]]) {
+  for (const [hl, l] of [["it-IT", "it"], ["nl-BE", "nl"], ["pt", "pt"], ["pt-BR", "pt"], ["pl-PL", "pl"], ["sr-Latn", "sr-Latn"], ["ga", "en"]]) {
     el._hass = { states: {}, language: hl };
     el._config = {};
     assert.equal(el._t("network"), STRINGS[l].network, hl);
   }
-  // Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian
-  // and Greek: the bare code and its regional variant resolve to the language.
-  for (const [hl, l] of [["ro-RO", "ro"], ["da-DK", "da"], ["sv-SE", "sv"], ["bg", "bg"], ["ru-RU", "ru"], ["uk-UA", "uk"], ["hu", "hu"], ["sk", "sk"], ["cs-CZ", "cs"], ["sl", "sl"], ["lv", "lv"], ["el-GR", "el"]]) {
+  // Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian,
+  // Greek and Japanese: the bare code and its regional variant resolve to the language.
+  for (const [hl, l] of [["ro-RO", "ro"], ["da-DK", "da"], ["sv-SE", "sv"], ["bg", "bg"], ["ru-RU", "ru"], ["uk-UA", "uk"], ["hu", "hu"], ["sk", "sk"], ["cs-CZ", "cs"], ["sl", "sl"], ["lv", "lv"], ["el-GR", "el"], ["ja", "ja"], ["ja-JP", "ja"]]) {
     el._hass = { states: {}, language: hl };
     el._config = {};
     assert.equal(el._t("network"), STRINGS[l].network, hl);
@@ -608,7 +608,7 @@ test("the editor offers every supported language with its native name, and local
   const language = ed._schema().find((f) => f.name === "language");
   assert.deepEqual(
     [...language.selector.select.options.map((o) => o.value)],
-    ["", "en", "fr", "de", "es", "sr", "sr-Latn", "it", "nl", "pt", "pl", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"],
+    ["", "en", "fr", "de", "es", "sr", "sr-Latn", "it", "nl", "pt", "pl", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el", "ja"],
   );
   const labels = Object.fromEntries(language.selector.select.options.map((o) => [o.value, o.label]));
   assert.equal(labels.sr, "Српски");
@@ -629,8 +629,9 @@ test("the editor offers every supported language with its native name, and local
   assert.equal(labels.sl, "Slovenščina");
   assert.equal(labels.lv, "Latviešu");
   assert.equal(labels.el, "Ελληνικά");
+  assert.equal(labels.ja, "日本語");
   const el = new NasCard();
-  for (const [hl, l] of [["de-DE", "de"], ["es", "es"], ["it", "it"], ["nl", "nl"], ["pt-PT", "pt"], ["pl", "pl"], ["ru", "ru"], ["el", "el"], ["ja", "en"]]) {
+  for (const [hl, l] of [["de-DE", "de"], ["es", "es"], ["it", "it"], ["nl", "nl"], ["pt-PT", "pt"], ["pl", "pl"], ["ru", "ru"], ["el", "el"], ["ga", "en"]]) {
     el._hass = { states: {}, language: hl };
     el._config = {};
     assert.equal(el._t("network"), STRINGS[l].network);
@@ -643,7 +644,8 @@ test("Intl formatting uses pt-PT for Home Assistant's pt, keeps pt-BR, and honou
   assert.equal(fmtLang({ locale: { language: "pt" }, language: "pt" }, {}), "pt-PT");
   assert.equal(fmtLang({ language: "pt-BR" }, {}), "pt-BR");
   assert.equal(fmtLang({ language: "de-CH" }, {}), "de-CH");
-  assert.equal(fmtLang({ language: "ja" }, {}), "en");
+  assert.equal(fmtLang({ language: "ga" }, {}), "en");
+  assert.equal(fmtLang({ language: "ja" }, {}), "ja");
   assert.equal(fmtLang({ language: "sr-Latn" }, {}), "sr-Latn");
   // The card's language option keeps priority over Home Assistant's locale.
   assert.equal(fmtLang({ language: "en" }, { language: "pt" }), "pt-PT");

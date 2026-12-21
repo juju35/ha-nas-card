@@ -508,6 +508,7 @@ The cards auto-detect the language from your Home Assistant settings. Currently 
 | Slovenščina | `sl` |
 | Latviešu | `lv` |
 | Ελληνικά | `el` |
+| 日本語 | `ja` |
 
 Contributions for additional languages are welcome!
 

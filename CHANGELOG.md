@@ -4,6 +4,7 @@
 
 ### Features
 - Map a server by hand with the new `entities` option (CPU, RAM, temperatures, fans, volumes with a ZFS-style state and a background task sensor, disks), alone or over the discovery. It has a folded **Manual entities (any server)** section in the visual editor of both cards (volumes and disks as lists need Home Assistant 2025.7 or later), and the YAML stays as written.
+- Add Japanese (`ja`, 日本語) to the cards and their visual editors.
 
 ## 1.30.0 - 2026-12-21
 

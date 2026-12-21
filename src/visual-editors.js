@@ -160,6 +160,7 @@ export class NasEditorBase extends HTMLElement {
               { value: "sl", label: "Slovenščina" },
               { value: "lv", label: "Latviešu" },
               { value: "el", label: "Ελληνικά" },
+              { value: "ja", label: "日本語" },
             ],
           },
         },
