@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
 import { bootAge, durationSeconds, esc, fmtRate, fmtUptime, svgIcon, toBps } from "./helpers.js";
-import { discover, volumeUsage } from "./entity-discovery-2.js";
+import { discoverFor, volumeUsage } from "./entity-discovery-2.js";
 import { BANNER_STYLE, BASE_STYLE, inDialog, spark, watchOutside } from "./shared-styles.js";
 import { NasCard } from "./full-card.js";
 
@@ -154,7 +154,7 @@ export class NasMiniCard extends NasCard {
 
   _render() {
     if (this._zoomed) return super._render();
-    const nas = discover(this._hass, this._config.nas);
+    const nas = discoverFor(this._hass, this._config);
     if (!nas.nasId) return this._noNas();
     const c = this._config;
     const sc = nas.scalars;

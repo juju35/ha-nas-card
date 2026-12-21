@@ -2,9 +2,9 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, raidState, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
+import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
-import { DEVICE_ID_RE, UNRAID_SIZE_ATTRS, discover, nasValue, volumeUsage } from "./entity-discovery-2.js";
+import { DEVICE_ID_RE, UNRAID_SIZE_ATTRS, discover, discoverFor, nasValue, volumeUsage } from "./entity-discovery-2.js";
 import { BANNER_STYLE, BASE_STYLE, HIST_REFRESH, HIST_WAIT, HIST_WINDOW, NasBase, histPoints, inDialog, spark, watchOutside } from "./shared-styles.js";
 import { NET_STYLE } from "./mini-card.js";
 
@@ -166,7 +166,7 @@ export class NasCard extends NasBase {
   }
 
   _render() {
-    const nas = discover(this._hass, this._config.nas);
+    const nas = discoverFor(this._hass, this._config);
     if (!nas.nasId) return this._noNas();
     const c = this._config;
     const parts = [];
@@ -294,22 +294,22 @@ export class NasCard extends NasBase {
       levels.push(cls);
       rows.push(kv(this._t(nas.brand === "synology" ? "security" : "status"), this._statusText(status, nas.brand), cls, status.entity_id));
     }
-    const raidIds = [];
+    const raids = [];
     for (const pool of Object.values(nas.pools || {}))
       for (const vol of Object.values(pool.volumes)) {
-        const id = raidEntity(nas, pool, vol);
-        if (id && !raidIds.includes(id)) raidIds.push(id);
+        const r = this._raidOf(nas, pool, vol);
+        if (r && !raids.some((x) => x.id === r.id)) raids.push(r);
       }
-    if (raidIds.length) {
+    if (raids.length) {
       const worst = this._worstRaid(nas);
-      const known = raidIds.map((id) => raidState(this._s(id))).filter((r) => r && r.cls !== "na");
+      const known = raids.map((r) => r.rs).filter((r) => r && r.cls !== "na");
       if (worst) {
         // A routine task (data scrubbing, consistency check, sync, another task in progress) is no health problem:
         // its row stays amber, the shield does not turn. Degraded, crashed, rebuilding, repairing or abnormal does.
         levels.push(worst.rs.cls === "crit" || RAID_ALERT_KEYS.has(worst.rs.key) ? "crit" : "ok");
         rows.push(kv(this._t("volumes"), this._raidText(worst.rs), worst.rs.cls, worst.id));
       }
-      else if (known.length) rows.push(kv(this._t("volumes"), this._t("status_ok"), "ok", raidIds[0]));
+      else if (known.length) rows.push(kv(this._t("volumes"), this._t("status_ok"), "ok", raids[0].id));
     }
     // Health not good (a row on warn or crit): the shield turns into the red alert shield (#122).
     const bad = levels.some((l) => l === "warn" || l === "crit") ? "crit" : "";
@@ -446,18 +446,19 @@ export class NasCard extends NasBase {
         const vno = DEVICE_ID_RE.test(vn) ? String(vi + 1) : vn;
         const u = volumeUsage(this._hass, vol);
         const raidId = raidEntity(nas, pool, vol);
-        const rs = raidState(this._s(raidId));
+        const raidInfo = this._raidOf(nas, pool, vol);
+        const rs = raidInfo?.rs ?? null;
         // A Synology volume's status is its RAID state: shown once, as the RAID chip.
         const status = raidId && raidId === vol.status ? this._s(vol.health) : this._s(vol.status) || this._s(vol.health);
         const label = this._text(vol.label) || vol.labelText || this._t("volume_n").replace("{n}", multi ? `${pn}-${vno}` : vno);
         const fs = this._text(vol.filesystem);
         const cls = this._level("volume", u.pct);
-        rows.push(`<div class="vol clickable ${cls}" role="button" tabindex="0" data-key="${esc(`${pn}-${vn}`)}" data-entity="${vol.used_size_raw || vol.used_size || vol.used_pct || ""}">
+        rows.push(`<div class="vol clickable ${cls}" role="button" tabindex="0" data-key="${esc(`${pn}-${vn}`)}" data-entity="${vol.used_size_raw || vol.used_size || vol.used_pct || vol.state || ""}">
           <div class="row">
             ${status ? `<span class="dot ${dotClass(status)}" title="${esc(this._dotTitle(status))}"></span>` : ""}
             <span class="grow">${esc(label)}</span>
             ${raid ? `<span class="tag">${esc(raid)}</span>` : ""}
-            ${rs ? this._raidChip(raidId, rs, raidUp) : ""}
+            ${rs ? this._raidChip(raidInfo.id, rs, raidUp) : ""}
             ${fs ? `<span class="tag">${esc(fs)}</span>` : ""}
           </div>
           <div class="bar"><div style="width:${u.pct ?? 0}%"></div></div>

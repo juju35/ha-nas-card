@@ -5,7 +5,7 @@ import { ICONS } from "./core.js";
 import { BRAND_NAMES, BRAND_SITES, deviceUrl, durationSeconds, esc, fmtLang, headerIcon, level, nasPicture, nasSvg, num, osVersion, raidEntity, raidState, statusOk, svgIcon, t, temperature, thresholds, UNRAID_OK_RE, webUrl } from "./helpers.js";
 import { nasArt, nasArtImage, nasIsNight, nasScene } from "./illustrated-header.js";
 import { NO_VALUE, _lastText } from "./entity-discovery.js";
-import { UNRAID_BRANDS, discover, fireMoreInfo, morph, sameSig, textWidth } from "./entity-discovery-2.js";
+import { UNRAID_BRANDS, discoverFor, fireMoreInfo, morph, sameSig, textWidth } from "./entity-discovery-2.js";
 
 export let _nasUid = 0;
 
@@ -449,7 +449,7 @@ export class NasBase extends HTMLElement {
     const normalized = (value) => String(value || "").toLowerCase().replace(/[^a-z\d]+/g, "_").replace(/^_|_$/g, "");
     const url = String(this._config.url || nas.info?.url || "");
     const host = url.match(/^\w+:\/\/([^/:?#]+)/)?.[1];
-    const aliases = new Set([host, nas.info?.name, nas.nasId, this._config.nas, this._config.title].map(normalized).filter((v) => v.length >= 3));
+    const aliases = new Set([host, nas.info?.name, nas.brand === "manual" ? null : nas.nasId, this._config.nas, this._config.title].map(normalized).filter((v) => v.length >= 3));
     if (!aliases.size) return null;
     let best = null;
     let bestScore = 0;
@@ -521,7 +521,7 @@ export class NasBase extends HTMLElement {
 
   // When offline, the existing reboot button confirms a wake-up instead.
   _confirmPower(kind) {
-    const nas = discover(this._hass, this._config.nas);
+    const nas = discoverFor(this._hass, this._config);
     const offline = this._powerState(nas) === "offline";
     const wake = kind === "reboot" && offline && this._hasWake(nas);
     if (kind === "reboot" && offline && !wake) return;
@@ -696,7 +696,7 @@ export class NasBase extends HTMLElement {
   _signature() {
     const h = this._hass;
     const sig = [h.language, h.locale?.language, h.themes?.darkMode, h.entities, h.devices];
-    const nas = discover(h, this._config.nas);
+    const nas = discoverFor(h, this._config);
     sig.push(nas);
     if (!nas.nasId) return sig;
     // The uptime computed from a boot timestamp (Synology, QNAP) ages with the clock, not with a
@@ -774,13 +774,22 @@ export class NasBase extends HTMLElement {
     }
   }
 
+  // RAID state of a volume and the entity it comes from. A volume mapped by hand can also give a background task
+  // binary sensor (a ZFS scrub or resilver): while it is on, a healthy volume shows the orange "checking" state.
+  _raidOf(nas, pool, vol) {
+    const id = raidEntity(nas, pool, vol);
+    const rs = raidState(this._s(id));
+    if (vol.task && this._s(vol.task)?.state === "on" && (!rs || rs.cls === "ok")) return { id: vol.task, rs: { cls: "warn", key: "raid_checking" } };
+    return id ? { id, rs } : null;
+  }
+
   // The worst RAID that is not healthy (degraded, rebuilding…), or null.
   _worstRaid(nas) {
     const raids = new Map();
     for (const pool of Object.values(nas.pools))
       for (const vol of Object.values(pool.volumes)) {
-        const id = raidEntity(nas, pool, vol);
-        if (id && !raids.has(id)) raids.set(id, { id, rs: raidState(this._s(id)), level: this._text(pool.level)?.toUpperCase() });
+        const r = this._raidOf(nas, pool, vol);
+        if (r && !raids.has(r.id)) raids.set(r.id, { ...r, level: this._text(pool.level)?.toUpperCase() });
       }
     const rank = { crit: 2, warn: 1 };
     return [...raids.values()].filter((r) => r.rs && rank[r.rs.cls]).sort((a, b) => rank[b.rs.cls] - rank[a.rs.cls])[0] ?? null;
@@ -807,7 +816,7 @@ export class NasBase extends HTMLElement {
     // which the narrow pill (dot only) hides.
     const message = this._s(sc.system_message);
     const messageText = message && !NO_VALUE.has(message.state) ? message.state : "";
-    const name = c.title || this._text(sc.name) || nas.info?.name || `${BRAND_NAMES[nas.brand]} NAS`;
+    const name = c.title || this._text(sc.name) || nas.info?.name || (nas.brand === "manual" ? BRAND_NAMES.manual : `${BRAND_NAMES[nas.brand]} NAS`);
     const model = this._text(sc.model) || nas.info?.model;
     const version = this._text(sc.version);
     const os = version ? `UGOS ${version}` : osVersion(nas.info?.version, nas.brand);
@@ -815,7 +824,7 @@ export class NasBase extends HTMLElement {
     // The agent's Unraid model is its OS ("Unraid 7.2.0"): written once.
     const sub = [model, os && !this._compactHeader() ? os : null].filter((x, i, a) => x && a.indexOf(x) === i);
     const state = this._headerState(nas, status);
-    const icon = this._link(webUrl(c.brand_url) || BRAND_SITES[nas.brand], this._t("open_brand").replace("{brand}", BRAND_NAMES[nas.brand]), "brand-link", headerIcon(state, nas.brand));
+    const icon = this._link(webUrl(c.brand_url) || BRAND_SITES[nas.brand], this._t("open_brand").replace("{brand}", BRAND_NAMES[nas.brand]), "brand-link", headerIcon(state, nas.brand === "manual" ? "" : nas.brand));
     const chip = status
       ? `<span class="chip clickable ${this._statusClass(nas, status)}" role="button" tabindex="0" data-entity="${status.entity_id}" title="${esc(
           messageText || statusText

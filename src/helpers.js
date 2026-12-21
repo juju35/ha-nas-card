@@ -156,7 +156,7 @@ export const osVersion = (v, brand) =>
           ? `Unraid ${v}`
           : v;
 
-export const isOk = (s) => !s || /^(normal|ok|good|healthy|safe|passed|idle|on|false)$/i.test(String(s.state));
+export const isOk = (s) => !s || /^(normal|ok|good|healthy|safe|passed|idle|online|on|false)$/i.test(String(s.state));
 
 // Server status: UGREEN and QNAP report a word, Synology a safety binary sensor (on = issue found), Unraid the
 // array state (started) or the agent's system status (online).
@@ -206,10 +206,10 @@ export const dotClass = (s) => (s && NO_VALUE.has(s.state) ? "na" : isOk(s) ? "o
 // (degraded, crashed, corrupted: red). A known state is translated; any other keeps the integration's own word.
 // QNAP's integration reports no RAID state.
 export const RAID_STATES = [
-  [/^(normal|healthy|good|ok)$/i, "ok", "status_ok"],
+  [/^(normal|healthy|good|ok|online)$/i, "ok", "status_ok"],
   [/degrad/i, "crit", "raid_degraded"],
-  [/crash|corrupt|fault|fail|danger|broken|inactive/i, "crit", "raid_crashed"],
-  [/rebuild/i, "warn", "raid_rebuilding"],
+  [/crash|corrupt|fault|fail|danger|broken|inactive|unavail|suspend|removed|offline/i, "crit", "raid_crashed"],
+  [/rebuild|resilver/i, "warn", "raid_rebuilding"],
   [/repair/i, "warn", "raid_repairing"],
   [/sync/i, "warn", "raid_syncing"],
   [/check|scrub|consisten/i, "warn", "raid_checking"],
@@ -226,7 +226,8 @@ export const raidState = (s) => {
   return { cls: "warn", raw: raw.charAt(0).toUpperCase() + raw.slice(1) };
 };
 // Entity of a volume's RAID state: its pool's status (UGREEN), else the volume status of a Synology volume.
-export const raidEntity = (nas, pool, vol) => pool.status || (CHILD_DEVICE_BRANDS.has(nas.brand) ? vol.status : undefined);
+// A volume mapped by hand (the `entities` option) carries its state on its own, whatever the brand.
+export const raidEntity = (nas, pool, vol) => pool.status || (CHILD_DEVICE_BRANDS.has(nas.brand) ? vol.status : vol.state);
 
 // Health of a disk: its status and SMART status words, plus the Synology bad sector and remaining life threshold
 // binary sensors and the Unraid disk health binary sensor (on = problem). Any problem turns it red, titled with what is wrong; without any of these
@@ -499,6 +500,7 @@ export const nasSvg = (model, brand) => {
   const b = (/^FS\d/.test(m) && brand === "asustor" ? "asustor" : brandOfModel(m)) || brand || "ugreen";
   if (b === "asustor") return asustorSvg(m);
   if (b === "omv") return towerSvg(4, PALETTES.omv);
+  if (b === "manual") return towerSvg(4, PALETTES.synology);
   if (UNRAID_BRANDS.has(b)) return towerSvg(6, PALETTES.unraid);
   if (b === "synology") return /^RS/.test(m) ? rackSvg(synoRackBays(m), PALETTES.synology) : towerSvg(synoBays(m), PALETTES.synology);
   if (b === "qnap") return /U(-RP)?$/.test(m) ? rackSvg(qnapBays(m), PALETTES.qnap) : towerSvg(qnapBays(m), PALETTES.qnap);
@@ -513,7 +515,7 @@ export const nasSvg = (model, brand) => {
 export const nasPicture = (image, model, brand) =>
   /^(https?:|\/|data:)/.test(image || "") ? image : `data:image/svg+xml,${encodeURIComponent(nasSvg(image || model, brand))}`;
 
-export const BRAND_NAMES = { ugreen: "UGREEN", synology: "Synology", qnap: "QNAP", asustor: "ASUSTOR", unraid: "Unraid", unraid_agent: "Unraid", omv: "OpenMediaVault" };
+export const BRAND_NAMES = { ugreen: "UGREEN", synology: "Synology", qnap: "QNAP", asustor: "ASUSTOR", unraid: "Unraid", unraid_agent: "Unraid", omv: "OpenMediaVault", manual: "Server" };
 export const BRAND_SITES = {
   ugreen: "https://nas.ugreen.com",
   synology: "https://www.synology.com",

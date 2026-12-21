@@ -162,7 +162,7 @@ export const registryNasValue = (hass, rootId) => {
   return twins.length === 1 ? name : rootId;
 };
 // `nas` value of a discovered NAS (UGREEN: its UGNAS_device_id).
-export const nasValue = (hass, nas) => (nas.nasId && nas.brand !== "ugreen" ? registryNasValue(hass, nas.nasId) : nas.nasId);
+export const nasValue = (hass, nas) => (nas.brand === "manual" ? "" : nas.nasId && nas.brand !== "ugreen" ? registryNasValue(hass, nas.nasId) : nas.nasId);
 export const resolveRoot = (hass, byRoot, nas) => {
   if (byRoot.has(nas)) return nas;
   const want = String(nas).trim();
@@ -434,6 +434,106 @@ export const discover = (hass, nasId) => {
     if (nas.nasId) return nas;
   }
   return ugreen;
+};
+
+// ---------------------------------------------------------------------------
+// Manual mapping: the `entities` option (YAML only)
+// ---------------------------------------------------------------------------
+// A role set by hand feeds the same structure as the discovery (scalars, fans, pools), over what was discovered. A server
+// whose integration is not discovered (a Proxmox host with a ZFS pool through MQTT...) is shown from `entities` alone,
+// under the brand "manual".
+export const MANUAL_BRAND = "manual";
+const ENTITY_ID_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+// role → scalar slot of the model.
+export const MANUAL_SCALARS = {
+  cpu: "cpu_usage",
+  ram: "ram_usage",
+  ram_used: "ram_used",
+  ram_total: "ram_total",
+  cpu_temp: "cpu_temp",
+  system_temp: "sys_temp",
+  status: "server_status",
+  lan_down: "lan_down",
+  lan_up: "lan_up",
+  reboot: "reboot",
+  shutdown: "shutdown",
+};
+// role → slot of a volume / of a disk.
+export const MANUAL_VOLUME_KEYS = { state: "state", task: "task", used_percent: "used_pct", used: "used_size", total: "total_size", free: "available_size" };
+export const MANUAL_DISK_KEYS = { temperature: "temperature", status: "status", power_on_hours: "power_on_hours", size: "size", problem: "problem" };
+
+const manualEntityId = (v) => (typeof v === "string" && ENTITY_ID_RE.test(v.trim()) ? v.trim() : null);
+const manualIsObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const manualText = (v) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+// The volumes or disks of the option: entries that are not objects are skipped, so are the unknown keys and the
+// values that are not entity ids; an entry left with no entity is dropped.
+const manualSlots = (list, keys, labels) => {
+  const out = {};
+  if (!Array.isArray(list)) return out;
+  list.forEach((item, i) => {
+    if (!manualIsObject(item)) return;
+    const slot = {};
+    for (const [role, k] of Object.entries(keys)) {
+      const id = manualEntityId(item[role]);
+      if (id) slot[k] = id;
+    }
+    if (!Object.keys(slot).length) return;
+    for (const [role, k] of Object.entries(labels)) if (manualText(item[role])) slot[k] = manualText(item[role]);
+    out[String(i + 1)] = slot;
+  });
+  return out;
+};
+
+// Result by `entities` object (the card keeps the same one), then by what was discovered: the render signature relies on
+// the identity of the returned object.
+const _manualCache = new WeakMap();
+const applyManualEntities = (base, spec) => {
+  const scalars = {};
+  for (const [role, slot] of Object.entries(MANUAL_SCALARS)) {
+    const id = manualEntityId(spec[role]);
+    if (id) scalars[slot] = id;
+  }
+  // Uptime: a duration sensor or a boot timestamp, told apart by the state when rendering.
+  const uptime = manualEntityId(spec.uptime);
+  if (uptime) scalars.runtime = scalars.boot = uptime;
+  const fans = (Array.isArray(spec.fans) ? spec.fans : []).map(manualEntityId).filter(Boolean);
+  const volumes = manualSlots(spec.volumes, MANUAL_VOLUME_KEYS, { name: "labelText" });
+  const disks = manualSlots(spec.disks, MANUAL_DISK_KEYS, { name: "labelText", model: "modelText" });
+  const hasVolumes = Object.keys(volumes).length > 0;
+  const hasDisks = Object.keys(disks).length > 0;
+  if (!base.nasId && !Object.keys(scalars).length && !fans.length && !hasVolumes && !hasDisks) return null;
+
+  let pools = base.pools;
+  if (hasVolumes || hasDisks) {
+    // The manual volumes (or disks) replace the discovered ones, and with them the RAID state of their pool.
+    pools = {};
+    for (const [k, p] of Object.entries(base.pools)) pools[k] = { ...(hasVolumes ? {} : p), volumes: hasVolumes ? {} : p.volumes, disks: hasDisks ? {} : p.disks };
+    pools[1] ??= { volumes: {}, disks: {} };
+    if (hasVolumes) pools[1].volumes = volumes;
+    if (hasDisks) pools[1].disks = disks;
+  }
+  return {
+    ...base,
+    brand: base.nasId ? base.brand : MANUAL_BRAND,
+    nasId: base.nasId || MANUAL_BRAND,
+    scalars: { ...base.scalars, ...scalars },
+    fans: fans.length ? Object.fromEntries(fans.map((id, i) => [i + 1, id])) : base.fans,
+    pools,
+  };
+};
+
+/** The NAS a card shows: what is discovered (the `nas` option), with the roles of its `entities` option over it; without
+ * any NAS discovered, the `entities` alone make one. */
+export const discoverFor = (hass, config) => {
+  const base = discover(hass, config?.nas);
+  const spec = config?.entities;
+  if (!manualIsObject(spec)) return base;
+  const key = base.nasId ? base : null;
+  const hit = _manualCache.get(spec);
+  if (hit && hit.key === key) return hit.nas ?? base;
+  const nas = applyManualEntities(base, spec);
+  _manualCache.set(spec, { key, nas });
+  return nas ?? base;
 };
 
 /** Compute used/total bytes of a volume from the raw sensors (fallback to the human ones). */

@@ -81,7 +81,7 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version; no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS update, reboot and shutdown |
 
-Several NAS are supported, and brands can be mixed. Some sensors of the Synology DSM, QNAP and ASUSTOR integrations are disabled by default, see [How it works](#how-it-works).
+Any other server can be mapped by hand with the [`entities` option](#manual-entities-entities-yaml-only). Several NAS are supported, and brands can be mixed. Some sensors of the Synology DSM, QNAP and ASUSTOR integrations are disabled by default, see [How it works](#how-it-works).
 
 ## Prerequisites
 
@@ -207,8 +207,59 @@ language: fr
 | `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line (on a line of its own with `show_system: false`); `false` puts the uptime back on that line. The address comes from `url`, else from Home Assistant (UGREEN, Synology), else from the NAS's Ping sensor (`online_entity` or the one found automatically: QNAP, ASUSTOR) |
 | `show_storage` | mini | `true` | Overall storage usage bar |
 | `zoom` | mini | `true` | Detail button at the top right: switches to the full card and back (`false` removes it). The full card's options (`show_system`, `show_volumes`, `show_disks`, `show_fans`, thresholds…) apply to the zoomed view and are also set in the mini card's visual editor |
+| `entities` | both | None | **YAML only.** Maps the roles of a server by hand (`cpu`, `ram`, `cpu_temp`, `system_temp`, `fans`, `volumes`, `disks`…), over the discovery, or alone for a server no integration above discovers. See [Manual entities](#manual-entities-entities-yaml-only) |
 | `thresholds` | both | See [Thresholds](#thresholds) | Orange (`warning`) and red (`critical`) levels per reading: `cpu`, `ram`, `temperature` (CPU / system), `disk_temperature` and `volume` (volumes, and the mini card storage bar); set only the values to change |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
+
+### Manual entities (`entities`, YAML only)
+
+`entities` maps each role of the card to an entity, by hand. It works alone, for a server whose integration is not discovered (a Proxmox host with a ZFS pool published by MQTT, for instance): the card then shows only the roles you give, and a missing role hides its tile. It also works over the discovery: a role set in `entities` wins over the discovered one, the others stay discovered. The visual editor has no field for it and keeps it as written.
+
+```yaml
+type: custom:nas-card
+title: Proxmox host
+entities:
+  cpu: sensor.server_cpu_usage          # usage, %
+  ram: sensor.server_ram_usage          # usage, %
+  cpu_temp: sensor.server_cpu_temperature
+  system_temp: sensor.server_motherboard_temperature
+  uptime: sensor.server_uptime          # a duration or a boot timestamp
+  status: binary_sensor.server_online   # on / a healthy word = fine
+  fans:
+    - sensor.server_cpu_fan             # rpm sensors, in order
+    - sensor.server_system_fan
+  volumes:
+    - name: Tank
+      state: sensor.tank_pool_state          # ONLINE, DEGRADED, FAULTED…
+      task: binary_sensor.tank_pool_scrub    # on = scrub or resilver in progress
+      used_percent: sensor.tank_pool_used_percent
+      free: sensor.tank_pool_free            # size sensors, with their unit
+      total: sensor.tank_pool_total
+  disks:
+    - name: Disk A
+      model: Example SSD
+      temperature: sensor.disk_a_temperature
+      status: sensor.disk_a_health
+      power_on_hours: sensor.disk_a_power_on_hours
+      size: sensor.disk_a_size
+```
+
+| Role | Entity |
+|---|---|
+| `cpu`, `ram` | CPU and RAM usage, in % |
+| `ram_used`, `ram_total` | RAM sizes, completing the RAM label |
+| `cpu_temp`, `system_temp` | CPU and motherboard temperatures (the gauge shows the CPU one, else the motherboard one) |
+| `uptime` | A duration sensor or a boot timestamp sensor |
+| `status` | The server status: a healthy word (`ok`, `normal`, `online`…) or `on` is fine, anything else is a problem |
+| `lan_down`, `lan_up` | Download and upload rates |
+| `reboot`, `shutdown` | `button` entities of the power buttons |
+| `fans` | A list of rpm sensors |
+| `volumes` | A list: `name` (a text), `state` (an entity whose state is a health word), `task` (a binary sensor, on while a background task such as a scrub runs), `used_percent`, `used`, `total` and `free` (sizes and percentage) |
+| `disks` | A list: `name`, `model` (texts), `temperature`, `status`, `problem` (a binary sensor, on = problem), `power_on_hours`, `size` |
+
+`volumes` replaces all the discovered volumes (and their RAID state), `disks` all the discovered disks, and `fans` all the discovered fans. Unknown keys and values that are not entity ids are ignored; an entity that is unavailable shows as unavailable, like a discovered one.
+
+The volume `state` takes the colours of the RAID chip: `ONLINE` (also `normal`, `healthy`, `ok`) is green; `DEGRADED`, `FAULTED`, `UNAVAIL`, `SUSPENDED`, `REMOVED` or `OFFLINE` is red; `scrub`, `resilver`, `rebuild` or any other word is orange, and so is a healthy volume while its `task` sensor is on.
 
 ### Optional Wake-on-LAN (restart button becomes a wake button when offline)
 

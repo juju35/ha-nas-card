@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.31.0 - 2026-12-22
+
+### Features
+- Map a server by hand with the new YAML-only `entities` option (CPU, RAM, temperatures, fans, volumes with a ZFS-style state and a background task sensor, disks), alone or over the discovery.
+
 ## 1.30.0 - 2026-12-21
 
 ### Features

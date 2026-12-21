@@ -188,6 +188,8 @@ export class NasEditorBase extends HTMLElement {
         const th = pruneThresholds(config.thresholds);
         if (th) config.thresholds = th;
         else delete config.thresholds;
+        // `entities` is YAML only (no field of the form): it stays as written.
+        if (this._config.entities !== undefined) config.entities = this._config.entities;
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });
