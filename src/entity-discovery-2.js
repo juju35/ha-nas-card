@@ -177,15 +177,16 @@ const OMV_SCALARS = {
 };
 const OMV_SIZES = { disk_used_percent: "used_pct", disk_used_size: "used_size", disk_total_size: "total_size", disk_free_size: "available_size" };
 const omvKey = (id, e) => {
+  if (e.translation_key) return e.translation_key;
   const suffix = id.match(/_(cpu_utilization|cpu_load|memory_usage|memory_used|memory_total|memory|reachable|uptime|rx|tx|used_size|free_size|total_size|used|reboot|shutdown)$/)?.[1];
-  if (Object.hasOwn(OMV_SIZES, e.translation_key) || Object.hasOwn(OMV_SCALARS, e.translation_key)) return e.translation_key;
   if (suffix === "used") return "disk_used_percent";
-  return suffix?.endsWith("_size") ? `disk_${suffix}` : suffix || e.translation_key;
+  return suffix?.endsWith("_size") ? `disk_${suffix}` : suffix;
 };
 
 // OMV disk devices can be siblings of the server. Only join them through an unambiguous entry.
 const omvRoots = (hass, byRoot) => {
   const servers = new Map();
+  const disks = new Set();
   const parts = [];
   for (const [id, e] of Object.entries(hass.entities)) {
     if (e?.platform !== "omv" && e?.platform !== "openmediavault") continue;
@@ -193,8 +194,12 @@ const omvRoots = (hass, byRoot) => {
     if (!dev) continue;
     const entry = e.config_entry_id || (dev.config_entries?.length === 1 && dev.config_entries[0]);
     const key = omvKey(id, e);
-    parts.push({ id, entry, dev });
-    if (e.platform === "openmediavault" && dev.via_device_id) continue;
+    if (key?.startsWith("disk_")) disks.add(dev.id);
+    parts.push({ id, entry, dev, key, platform: e.platform });
+  }
+  // Inspect every entity before choosing roots. A renamed disk sensor may look like a CPU or RAM sensor.
+  for (const { id, entry, dev, key, platform } of parts) {
+    if (disks.has(dev.id) || (platform === "openmediavault" && dev.via_device_id)) continue;
     if (!Object.hasOwn(OMV_SCALARS, key) && key !== "uptime" && !id.startsWith("update.")) continue;
     if (!byRoot.has(dev.id)) byRoot.set(dev.id, []);
     if (entry) servers.set(entry, servers.has(entry) && servers.get(entry) !== dev.id ? null : dev.id);
@@ -254,7 +259,14 @@ export const set = (obj, k, id) => {
 export const discoverRegistry = (hass, brand, nasId) => {
   const cache = registryCache(hass);
   const key = `${brand}\n${nasId || ""}`;
-  if (cache.has(key)) return cache.get(key);
+  // These units can arrive after the registry. Keep the same NAS object for ordinary state updates
+  // (the render signature uses its identity), but rebuild when the interpretation changes.
+  const unitsKey = `${key}\nunits`;
+  const unitOf = (id) => hass.states[id]?.attributes?.unit_of_measurement;
+  if (cache.has(key)) {
+    const units = cache.get(unitsKey);
+    if (!units || units.every(([id, unit]) => unitOf(id) === unit)) return cache.get(key);
+  }
 
   const byRoot = registryRoots(hass, brand);
   const rootId = nasId ? resolveRoot(hass, byRoot, nasId) : ([...byRoot.keys()].sort()[0] ?? null);
@@ -265,7 +277,9 @@ export const discoverRegistry = (hass, brand, nasId) => {
   }
   const dev = hass.devices[rootId];
   nas.info = { name: dev.name_by_user || dev.name, model: dev.model, version: dev.sw_version, url: dev.configuration_url };
-  const SCALARS_BY_KEY = { omv: OMV_SCALARS, synology: SYNO_SCALARS, qnap: QNAP_SCALARS, asustor: ASUSTOR_SCALARS, unraid: UNRAID_SCALARS, unraid_agent: UNRAID_SCALARS }[brand];
+  const units = [];
+  if (brand === "omv") cache.set(unitsKey, units);
+  const SCALARS_BY_KEY = { synology: SYNO_SCALARS, qnap: QNAP_SCALARS, asustor: ASUSTOR_SCALARS, unraid: UNRAID_SCALARS, unraid_agent: UNRAID_SCALARS }[brand];
   const unraid = UNRAID_BRANDS.has(brand);
   const pool = (nas.pools[1] = { volumes: {}, disks: {} });
   const groups = {};
@@ -281,21 +295,31 @@ export const discoverRegistry = (hass, brand, nasId) => {
     const e = hass.entities[id];
     const tk = brand === "omv" ? omvKey(id, e) : e.translation_key;
     if (brand === "omv") {
-      if (Object.hasOwn(OMV_SIZES, tk)) {
-        const volume = pool.volumes[e.device_id] ??= { labelText: childLabel(hass.devices[e.device_id]) };
-        set(volume, OMV_SIZES[tk], id);
+      if (e.device_id !== rootId) {
+        if (e.platform === "openmediavault" && id.startsWith("sensor.")) {
+          // The Filesystem device groups several volumes, each with a percentage sensor.
+          const unit = unitOf(id);
+          units.push([id, unit]);
+          if (unit === "%") pool.volumes[id] = { labelText: e.name || e.original_name || hass.states[id].attributes.friendly_name || id, used_pct: id };
+        } else if (Object.hasOwn(OMV_SIZES, tk)) {
+          const volume = pool.volumes[e.device_id] ??= { labelText: childLabel(hass.devices[e.device_id]) };
+          set(volume, OMV_SIZES[tk], id);
+        }
         continue;
       }
-      if (tk === "uptime") {
-        const unit = hass.states[id]?.attributes?.unit_of_measurement;
+      // Never let generic button heuristics override the registry action.
+      if (id.startsWith("button.")) {
+        if (tk === "shutdown" || tk === "reboot") set(nas.scalars, tk, id);
+      } else if (id.startsWith("update.")) {
+        set(nas.scalars, "update", id);
+      } else if (tk === "uptime") {
+        const unit = unitOf(id);
+        units.push([id, unit]);
         set(nas.scalars, unit ? "runtime" : "boot", id);
-        continue;
+      } else if (Object.hasOwn(OMV_SCALARS, tk)) {
+        set(nas.scalars, OMV_SCALARS[tk], id);
       }
-      // The openmediavault integration groups percentage sensors on one Filesystem device.
-      if (e.platform === "openmediavault" && e.device_id !== rootId && id.startsWith("sensor.") && hass.states[id]?.attributes?.unit_of_measurement === "%") {
-        pool.volumes[id] = { labelText: e.name || e.original_name || hass.states[id].attributes.friendly_name || id, used_pct: id };
-        continue;
-      }
+      continue;
     }
     // Synology's NAS and disk temperature sensors carry no translation_key (their name comes from
     // the temperature device class): they are told by that class, or by their id when the state
