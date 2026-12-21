@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { NasCard, NasMiniCard, NasCardEditor, discover, discoverFor, nasValue, raidState, document } = load("nas-card.js", [
-  "NasCard", "NasMiniCard", "NasCardEditor", "discover", "discoverFor", "nasValue", "raidState", "document",
+const { NasCard, NasMiniCard, NasCardEditor, NasMiniCardEditor, STRINGS, MANUAL_SCALARS, MANUAL_VOLUME_KEYS, MANUAL_DISK_KEYS, discover, discoverFor, nasValue, pruneEntities, raidState, document } = load("nas-card.js", [
+  "NasCard", "NasMiniCard", "NasCardEditor", "NasMiniCardEditor", "STRINGS", "MANUAL_SCALARS", "MANUAL_VOLUME_KEYS", "MANUAL_DISK_KEYS", "discover", "discoverFor", "nasValue", "pruneEntities", "raidState", "document",
 ]);
 
 const st = (state, attributes = {}) => ({ state, attributes });
@@ -126,4 +126,134 @@ test("the editor keeps the entities key when another option changes", () => {
   handler({ stopPropagation() {}, detail: { value: { title: "Server" } } });
   assert.deepEqual(editor._config.entities, entities());
   assert.equal(editor._config.title, "Server");
+});
+
+// The editor as Home Assistant drives it: the form is given its data, and sends back what it holds (the data, with the edits).
+const openEditor = (config, Editor = NasCardEditor) => {
+  const form = { addEventListener: (type, fn) => type === "value-changed" && (form.handler = fn) };
+  document.createElement = () => form;
+  const editor = new Editor();
+  const saved = [];
+  editor.appendChild = () => {};
+  editor.dispatchEvent = () => saved.push(editor._config); // the config-changed event carries it
+  editor.setConfig(config);
+  editor.hass = hassOf({});
+  const edit = (change) => {
+    const value = JSON.parse(JSON.stringify(form.data));
+    change(value);
+    form.handler({ stopPropagation() {}, detail: { value } });
+    return saved.at(-1);
+  };
+  return { editor, form, edit };
+};
+const proxmox = () => ({
+  type: "custom:nas-card",
+  title: "Serveur Proxmox",
+  entities: {
+    cpu: "sensor.1_node_pve_utilisation_cpu",
+    ram: "sensor.1_node_pve_utilisation_memoire",
+    cpu_temp: "sensor.serveur_proxmox_materiel_temperature_processeur",
+    system_temp: "sensor.serveur_proxmox_materiel_temperature_carte_mere",
+    fans: ["sensor.serveur_proxmox_materiel_ventilateur_processeur", "sensor.serveur_proxmox_materiel_ventilateur_systeme"],
+    volumes: [
+      {
+        name: "bank",
+        state: "sensor.pool_zfs_bank_etat",
+        task: "binary_sensor.pool_zfs_bank_scrub_en_cours",
+        used_percent: "sensor.pool_zfs_bank_remplissage",
+        free: "sensor.pool_zfs_bank_espace_libre",
+      },
+    ],
+  },
+  grid_options: { columns: "full" },
+});
+const json = (v) => JSON.parse(JSON.stringify(v));
+
+test("editor: the entities of a manual card go through the form and come back unchanged", () => {
+  for (const Editor of [NasCardEditor, NasMiniCardEditor]) {
+    const { form, edit } = openEditor(proxmox(), Editor);
+    assert.deepEqual(json(form.data.entities), proxmox().entities);
+    const section = form.schema.find((s) => s.name === "entities");
+    assert.equal(section.type, "expandable");
+    assert.equal(form.schema.find((s) => s.name === "nas").required, undefined, "no device is required");
+    const saved = edit(() => {});
+    assert.deepEqual(json(saved.entities), proxmox().entities);
+    assert.equal(saved.title, "Serveur Proxmox");
+    assert.deepEqual(json(saved.grid_options), { columns: "full" });
+    assert.equal(saved.nas, undefined);
+  }
+});
+
+test("editor: the form has a field for every role the manual mapping accepts", () => {
+  const { form } = openEditor({});
+  const fields = Object.fromEntries(form.schema.find((s) => s.name === "entities").schema.map((f) => [f.name, f]));
+  for (const role of [...Object.keys(MANUAL_SCALARS), "uptime"]) assert.ok(fields[role].selector.entity, role);
+  assert.equal(fields.fans.selector.entity.multiple, true);
+  assert.equal(fields.reboot.selector.entity.filter.domain, "button");
+  for (const [name, keys, texts] of [["volumes", MANUAL_VOLUME_KEYS, ["name"]], ["disks", MANUAL_DISK_KEYS, ["name", "model"]]]) {
+    const object = fields[name].selector.object;
+    assert.equal(object.multiple, true);
+    assert.deepEqual(Object.keys(object.fields).sort(), [...Object.keys(keys), ...texts].sort());
+    for (const k of texts) assert.ok(object.fields[k].selector.text);
+    for (const k of Object.keys(keys)) assert.ok(object.fields[k].selector.entity);
+  }
+  assert.equal(Object.keys(fields).length, Object.keys(MANUAL_SCALARS).length + 4);
+});
+
+test("editor: every label of the section is translated in every language", () => {
+  const { form } = openEditor({});
+  const labels = new Set(["manual_entities"]);
+  for (const f of form.schema.find((s) => s.name === "entities").schema) {
+    labels.add(`me_${f.name}`);
+    for (const sub of Object.keys(f.selector?.object?.fields || {})) labels.add(`me_${sub}`);
+  }
+  assert.equal(Object.keys(STRINGS).length, 22);
+  for (const [lang, table] of Object.entries(STRINGS)) {
+    for (const k of labels) assert.ok(typeof table[k] === "string" && table[k].trim(), `${lang}.${k}`);
+  }
+  assert.equal(STRINGS.fr.manual_entities, "Entités manuelles (n’importe quel serveur)");
+  assert.equal(STRINGS.fr.me_system_temp, "Température de la carte mère");
+});
+
+test("editor: clearing a field removes its key, clearing everything removes entities", () => {
+  const { editor, edit } = openEditor(proxmox());
+  let saved = edit((v) => { v.entities.cpu = undefined; v.entities.ram = ""; });
+  assert.deepEqual(Object.keys(saved.entities).sort(), ["cpu_temp", "fans", "system_temp", "volumes"]);
+  assert.equal(JSON.stringify(saved).includes("null"), false);
+  saved = edit((v) => { v.entities.fans = []; });
+  assert.equal("fans" in saved.entities, false);
+  saved = edit((v) => { v.entities.volumes[0].task = undefined; v.entities.volumes[0].free = ""; });
+  assert.deepEqual(json(saved.entities.volumes), [{ name: "bank", state: "sensor.pool_zfs_bank_etat", used_percent: "sensor.pool_zfs_bank_remplissage" }]);
+  saved = edit((v) => { v.entities.volumes = []; });
+  assert.equal("volumes" in saved.entities, false);
+  saved = edit((v) => { for (const k of Object.keys(v.entities)) v.entities[k] = undefined; });
+  assert.equal("entities" in saved, false);
+  assert.equal("entities" in editor._config, false);
+  assert.equal(saved.title, "Serveur Proxmox");
+  // And back: a first field of an empty section creates it.
+  saved = edit((v) => { v.entities = { cpu: "sensor.a_cpu" }; });
+  assert.deepEqual(json(saved.entities), { cpu: "sensor.a_cpu" });
+});
+
+test("editor: a volume or a disk with no field left is dropped, other keys are kept as written", () => {
+  assert.equal(pruneEntities(undefined), undefined);
+  assert.equal(pruneEntities({}), undefined);
+  assert.equal(pruneEntities({ cpu: "", fans: [], volumes: [{ name: "" }, {}], disks: [{ name: "" }] }), undefined);
+  assert.deepEqual(
+    json(pruneEntities({ cpu: "sensor.a", future_role: "sensor.b", fans: ["sensor.f", ""], volumes: [{ name: "Tank", state: "" }, { name: "", state: "" }], uptime: null })),
+    { cpu: "sensor.a", future_role: "sensor.b", fans: ["sensor.f"], volumes: [{ name: "Tank" }] }
+  );
+});
+
+test("editor: an entities value that is not a mapping stays as written and has no form", () => {
+  const { form, edit } = openEditor({ entities: "sensor.x" });
+  assert.equal(form.schema.some((s) => s.name === "entities"), false);
+  assert.equal(edit((v) => { v.title = "T"; }).entities, "sensor.x");
+});
+
+test("editor: a device card is unchanged (an empty section, no entities written)", () => {
+  const { form, edit } = openEditor({ nas: "My NAS", title: "T" });
+  assert.deepEqual(json(form.data.entities), {});
+  assert.equal("entities" in edit(() => {}), false);
+  assert.equal(edit((v) => { v.entities = { cpu: "sensor.a" }; }).nas, "My NAS");
 });

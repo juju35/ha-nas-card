@@ -437,7 +437,7 @@ export const discover = (hass, nasId) => {
 };
 
 // ---------------------------------------------------------------------------
-// Manual mapping: the `entities` option (YAML only)
+// Manual mapping: the `entities` option
 // ---------------------------------------------------------------------------
 // A role set by hand feeds the same structure as the discovery (scalars, fans, pools), over what was discovered. A server
 // whose integration is not discovered (a Proxmox host with a ZFS pool through MQTT...) is shown from `entities` alone,

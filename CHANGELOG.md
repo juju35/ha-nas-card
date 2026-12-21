@@ -3,7 +3,7 @@
 ## 1.31.0 - 2026-12-22
 
 ### Features
-- Map a server by hand with the new YAML-only `entities` option (CPU, RAM, temperatures, fans, volumes with a ZFS-style state and a background task sensor, disks), alone or over the discovery.
+- Map a server by hand with the new `entities` option (CPU, RAM, temperatures, fans, volumes with a ZFS-style state and a background task sensor, disks), alone or over the discovery. It has a folded **Manual entities (any server)** section in the visual editor of both cards (volumes and disks as lists need Home Assistant 2025.7 or later), and the YAML stays as written.
 
 ## 1.30.0 - 2026-12-21
 

@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { THRESHOLDS, lang, modelOptions, t, thresholds } from "./helpers.js";
 import { listNas } from "./entity-discovery.js";
-import { discover, nasValue } from "./entity-discovery-2.js";
+import { MANUAL_DISK_KEYS, MANUAL_SCALARS, MANUAL_VOLUME_KEYS, discover, nasValue } from "./entity-discovery-2.js";
 import { wakeEnabled } from "./shared-styles.js";
 import { STRINGS } from "./i18n/strings.js";
 
@@ -14,6 +14,27 @@ export const pruneThresholds = (set) => {
     const [warning, critical] = thresholds({ thresholds: set }, m);
     const kept = { ...(warning !== w && { warning }), ...(critical !== c && { critical }) };
     if (Object.keys(kept).length) out[m] = kept;
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+
+const isPlain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const isBlank = (v) => v === "" || v === undefined || v === null || (Array.isArray(v) && v.length === 0);
+
+// The `entities` the YAML needs: empty values (a cleared field), empty lists and volumes or disks left with no
+// field are dropped, everything else stays as written (undefined when nothing is left).
+export const pruneEntities = (spec) => {
+  if (!isPlain(spec)) return undefined;
+  const out = {};
+  for (const [k, v] of Object.entries(spec)) {
+    if (!Array.isArray(v)) {
+      if (!isBlank(v)) out[k] = v;
+      continue;
+    }
+    const list = v
+      .map((item) => (isPlain(item) ? Object.fromEntries(Object.entries(item).filter(([, f]) => !isBlank(f))) : item))
+      .filter((item) => !isBlank(item) && !(isPlain(item) && !Object.keys(item).length));
+    if (list.length) out[k] = list;
   }
   return Object.keys(out).length ? out : undefined;
 };
@@ -108,6 +129,7 @@ export class NasEditorBase extends HTMLElement {
               selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((v) => ({ value: v, label: tr(`theme_${v}`) })) } },
             },
           ]),
+      ...(this._entitiesEditable() ? [this._entitiesSchema()] : []),
       this._thresholdsSchema(),
       {
         name: "language",
@@ -145,6 +167,44 @@ export class NasEditorBase extends HTMLElement {
     ];
   }
 
+  // An `entities` that is not a mapping (hand-written YAML) has no form: it stays as written.
+  _entitiesEditable() {
+    return this._config?.entities === undefined || isPlain(this._config.entities);
+  }
+
+  // Manual mapping (`entities`), folded: one entity per role, a list for the fans, and the volumes and disks as lists of
+  // objects (HA's object selector with `fields` and `multiple`: Home Assistant 2025.7 and later; before it shows a YAML box).
+  _entitiesSchema() {
+    const tr = (k) => t(this._hass, this._config, k);
+    const entity = (name, selector = {}) => ({ name, label: tr(`me_${name}`), selector: { entity: selector } });
+    const items = (name, keys, texts) => ({
+      name,
+      label: tr(`me_${name}`),
+      selector: {
+        object: {
+          multiple: true,
+          label_field: "name",
+          fields: Object.fromEntries([
+            ...texts.map((k) => [k, { label: tr(`me_${k}`), selector: { text: {} } }]),
+            ...Object.keys(keys).map((k) => [k, { label: tr(`me_${k}`), selector: { entity: {} } }]),
+          ]),
+        },
+      },
+    });
+    return {
+      type: "expandable",
+      name: "entities",
+      title: tr("manual_entities"),
+      schema: [
+        ...Object.keys(MANUAL_SCALARS).map((role) => entity(role, /^(reboot|shutdown)$/.test(role) ? { filter: { domain: "button" } } : {})),
+        entity("uptime"),
+        entity("fans", { multiple: true }),
+        items("volumes", MANUAL_VOLUME_KEYS, ["name"]),
+        items("disks", MANUAL_DISK_KEYS, ["name", "model"]),
+      ],
+    };
+  }
+
   // Alert thresholds, folded: an orange and a red value per reading (% or °C), prefilled with the defaults.
   _thresholdsSchema() {
     const tr = (k) => t(this._hass, this._config, k);
@@ -180,6 +240,7 @@ export class NasEditorBase extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
+        const sentEntities = "entities" in config;
         for (const [k, v] of Object.entries(config)) {
           // Keep the YAML minimal: drop empty values and toggles left at their default (true).
           if (v === "" || v === undefined || v === null || (this._toggles().includes(k) && v === true)) delete config[k];
@@ -188,8 +249,15 @@ export class NasEditorBase extends HTMLElement {
         const th = pruneThresholds(config.thresholds);
         if (th) config.thresholds = th;
         else delete config.thresholds;
-        // `entities` is YAML only (no field of the form): it stays as written.
-        if (this._config.entities !== undefined) config.entities = this._config.entities;
+        // `entities`: what the form sends, without the cleared fields; as written when it is not a mapping or the form
+        // did not send it.
+        if (!this._entitiesEditable() || !sentEntities) {
+          if (this._config.entities !== undefined) config.entities = this._config.entities;
+        } else {
+          const entities = pruneEntities(config.entities);
+          if (entities) config.entities = entities;
+          else delete config.entities;
+        }
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
       });
@@ -198,6 +266,7 @@ export class NasEditorBase extends HTMLElement {
     const data = { ...this._config };
     if (data.show_wake === undefined) data.show_wake = Boolean(data.wake_mac || data.wake_entity);
     for (const name of this._toggles()) if (data[name] === undefined) data[name] = true;
+    if (this._entitiesEditable()) data.entities = this._config.entities || {};
     if (!data.illustration_theme) data.illustration_theme = "auto";
     data.thresholds = Object.fromEntries(
       Object.keys(THRESHOLDS).map((m) => {

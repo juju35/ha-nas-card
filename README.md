@@ -81,7 +81,7 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version; no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS update, reboot and shutdown |
 
-Any other server can be mapped by hand with the [`entities` option](#manual-entities-entities-yaml-only). Several NAS are supported, and brands can be mixed. Some sensors of the Synology DSM, QNAP and ASUSTOR integrations are disabled by default, see [How it works](#how-it-works).
+Any other server can be mapped by hand with the [`entities` option](#manual-entities-entities). Several NAS are supported, and brands can be mixed. Some sensors of the Synology DSM, QNAP and ASUSTOR integrations are disabled by default, see [How it works](#how-it-works).
 
 ## Prerequisites
 
@@ -207,13 +207,13 @@ language: fr
 | `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line (on a line of its own with `show_system: false`); `false` puts the uptime back on that line. The address comes from `url`, else from Home Assistant (UGREEN, Synology), else from the NAS's Ping sensor (`online_entity` or the one found automatically: QNAP, ASUSTOR) |
 | `show_storage` | mini | `true` | Overall storage usage bar |
 | `zoom` | mini | `true` | Detail button at the top right: switches to the full card and back (`false` removes it). The full card's options (`show_system`, `show_volumes`, `show_disks`, `show_fans`, thresholds…) apply to the zoomed view and are also set in the mini card's visual editor |
-| `entities` | both | None | **YAML only.** Maps the roles of a server by hand (`cpu`, `ram`, `cpu_temp`, `system_temp`, `fans`, `volumes`, `disks`…), over the discovery, or alone for a server no integration above discovers. See [Manual entities](#manual-entities-entities-yaml-only) |
+| `entities` | both | None | Maps the roles of a server by hand (`cpu`, `ram`, `cpu_temp`, `system_temp`, `fans`, `volumes`, `disks`…), over the discovery, or alone for a server no integration above discovers; set in the visual editor (**Manual entities**) or in YAML. See [Manual entities](#manual-entities-entities) |
 | `thresholds` | both | See [Thresholds](#thresholds) | Orange (`warning`) and red (`critical`) levels per reading: `cpu`, `ram`, `temperature` (CPU / system), `disk_temperature` and `volume` (volumes, and the mini card storage bar); set only the values to change |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 
-### Manual entities (`entities`, YAML only)
+### Manual entities (`entities`)
 
-`entities` maps each role of the card to an entity, by hand. It works alone, for a server whose integration is not discovered (a Proxmox host with a ZFS pool published by MQTT, for instance): the card then shows only the roles you give, and a missing role hides its tile. It also works over the discovery: a role set in `entities` wins over the discovered one, the others stay discovered. The visual editor has no field for it and keeps it as written.
+`entities` maps each role of the card to an entity, by hand. It works alone, for a server whose integration is not discovered (a Proxmox host with a ZFS pool published by MQTT, for instance): the card then shows only the roles you give, and a missing role hides its tile. It also works over the discovery: a role set in `entities` wins over the discovered one, the others stay discovered. In the visual editor, the folded **Manual entities (any server)** section has a field per role (volumes and disks are lists you add to; they need Home Assistant 2025.7 or later, older versions show a YAML box); a cleared field is removed from the YAML.
 
 ```yaml
 type: custom:nas-card
