@@ -2673,3 +2673,24 @@ test("Information: the health shield turns into the red alert shield when health
   assert.equal(head()[1], " crit");
   assert.match(el._render(), /<span>Security<\/span><b class="crit" title="[^"]+">/);
 });
+
+test("UGREEN: disks by bay, a single case fan without a number, disks set by hand in their own order (ha-homelab-panel#55)", () => {
+  const states = {};
+  const add = (key, state) => {
+    states[`sensor.ugreen_nas_${key}`] = { entity_id: `sensor.ugreen_nas_${key}`, state: String(state), attributes: { UGNAS_device_id: "bay1" } };
+  };
+  add("cpu_fan", 0);
+  add("device_fan", 700);
+  ["Disk 1", "Disk 3", "Disk 2", "Disk 4"].forEach((label, i) => { add(`pool_1_disk_${i + 1}_label`, label); });
+  add("pool_2_disk_1_label", "M.2 SSD 1");
+  const el = new NasCard();
+  el._config = {};
+  el._hass = { states, language: "en" };
+  const nas = discover(el._hass, "bay1");
+  const names = (n) => [...el._disks(n).matchAll(/<div class="top">.*?<span>([^<]*)</g)].map((m) => m[1]);
+  assert.deepEqual(names(nas), ["Disk 1", "Disk 2", "Disk 3", "Disk 4", "M.2 SSD 1"]);
+  assert.match(el._fans(nas), />CPU fan<\/div><div class="v">0 [\s\S]*>Fan<\/div><div class="v">700 /);
+  const byHand = { pools: { 1: { volumes: {}, disks: { 1: { labelText: "Parity" }, 2: { labelText: "Data" } } } } };
+  assert.deepEqual(names({ ...nas, ...byHand }), ["Parity", "Data"]);
+  assert.match(el._fans({ ...nas, fans: { 1: "sensor.a", 2: "sensor.b" } }), />Fan 1<[\s\S]*>Fan 2</);
+});

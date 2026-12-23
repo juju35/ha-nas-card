@@ -33,7 +33,8 @@ export const RE_REBOOT = new RegExp(`(?:^|_)power_action_reboot${SFX}`);
 export const RE_SHUTDOWN = new RegExp(`(?:^|_)power_action_shutdown${SFX}`);
 // "Power Action: Wake Up" (UGREEN integration v2026.05.1+); works even when the NAS is off.
 export const RE_WAKE = new RegExp(`(?:^|_)power_action_wake_up${SFX}`);
-export const RE_FAN = new RegExp(`(?:^|_)device_fan_(\\d+)${SFX}`);
+// A NAS with a single case fan names it without a number (`device_fan`).
+export const RE_FAN = new RegExp(`(?:^|_)device_fan(?:_(\\d+))?${SFX}`);
 export const RE_POOL = new RegExp(`(?:^|_)pool_(\\d+)_(label|level|status|total_size|used_size|disk_count)${SFX}`);
 export const RE_VOLUME = new RegExp(
   `(?:^|_)pool_(\\d+)_volume_(\\d+)_(label|status|health|total_size_raw|used_size_raw|available_size_raw|total_size|used_size|filesystem)${SFX}`
@@ -131,7 +132,7 @@ export const discoverUgreen = (hass, nasId) => {
       const pool = (nas.pools[m[1]] ??= { volumes: {}, disks: {} });
       set(pool, m[2], id);
     } else if ((m = obj.match(RE_FAN))) {
-      set(nas.fans, m[1], id);
+      set(nas.fans, m[1] ?? 1, id);
     } else {
       for (const [k, re] of SCALAR_RE) {
         if (re.test(obj)) {

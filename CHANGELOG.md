@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.31.1 - 2026-12-23
+
+### Fixes
+- UGREEN: the case fan of a NAS that has only one (`device_fan`, without a number) is shown beside the CPU fan. A lone case fan is named *Fan* rather than *Fan 1*, on every brand.
+- UGREEN: the disks are listed by bay (Disk 1, 2, 3, 4, then the M.2 drives), whatever the order they joined their pool in. Disks set by hand under `entities` keep their order.
+
 ## 1.31.0 - 2026-12-22
 
 ### Features

@@ -475,26 +475,29 @@ export class NasCard extends NasBase {
 
   _disks(nas) {
     const items = [];
-    for (const [pn, pool] of Object.entries(nas.pools)) {
-      Object.entries(pool.disks).forEach(([dn, d], di) => {
-        const dno = DEVICE_ID_RE.test(dn) ? String(di + 1) : dn; // Synology keys disks by device id (QNAP by bay, « 0:1 »).
-        const health = diskHealth(this._hass, d);
-        const temp = temperature(this._s(d.temperature), this._hass);
-        const hours = num(this._s(d.power_on_hours));
-        const size = toBytes(this._s(d.size)) ?? attrBytes(this._s(d.usage), UNRAID_SIZE_ATTRS.total); // Unraid: an attribute
-        items.push(`<div class="disk clickable" role="button" tabindex="0" data-key="${esc(`${pn}-${dn}`)}" data-entity="${d.temperature || d.status || ""}">
-          <div class="top">${svgIcon(ICONS.disk)}<span>${esc(this._text(d.label) || d.labelText || this._t("disk_n").replace("{n}", dno))}</span>
-            ${health ? `<span class="dot ${health.cls}" title="${esc(health.title ?? this._dotTitle(health.state))}"></span>` : ""}</div>
-          <div class="model">${esc(this._text(d.model) || d.modelText || "")}</div>
-          ${this._diskChecks(d)}
-          <div class="meta">
-            <span class="temp ${this._level("disk_temperature", temp.c)}">${temp.text}</span>
-            <span class="muted">${size !== null ? fmtBytes(size, this._loc()) : ""}${
-              hours !== null ? ` · ${Math.round(hours).toLocaleString(this._loc())} ${this._t("hours")}` : ""
-            }</span>
-          </div>
-        </div>`);
-      });
+    const disks = Object.entries(nas.pools).flatMap(([pn, pool]) => Object.entries(pool.disks).map(([dn, d], di) => ({ pn, dn, d, di })));
+    // UGREEN (the only one with a label entity) numbers the disks of a pool in the order they joined it: shown by bay, the
+    // number of their label. Disks set by hand keep their order.
+    const bay = ({ d, dn }) => this._text(d.label) || this._t("disk_n").replace("{n}", dn);
+    if (disks.some(({ d }) => d.label)) disks.sort((a, b) => naturalOrder(bay(a), bay(b)));
+    for (const { pn, dn, d, di } of disks) {
+      const dno = DEVICE_ID_RE.test(dn) ? String(di + 1) : dn; // Synology keys disks by device id (QNAP by bay, « 0:1 »).
+      const health = diskHealth(this._hass, d);
+      const temp = temperature(this._s(d.temperature), this._hass);
+      const hours = num(this._s(d.power_on_hours));
+      const size = toBytes(this._s(d.size)) ?? attrBytes(this._s(d.usage), UNRAID_SIZE_ATTRS.total); // Unraid: an attribute
+      items.push(`<div class="disk clickable" role="button" tabindex="0" data-key="${esc(`${pn}-${dn}`)}" data-entity="${d.temperature || d.status || ""}">
+        <div class="top">${svgIcon(ICONS.disk)}<span>${esc(this._text(d.label) || d.labelText || this._t("disk_n").replace("{n}", dno))}</span>
+          ${health ? `<span class="dot ${health.cls}" title="${esc(health.title ?? this._dotTitle(health.state))}"></span>` : ""}</div>
+        <div class="model">${esc(this._text(d.model) || d.modelText || "")}</div>
+        ${this._diskChecks(d)}
+        <div class="meta">
+          <span class="temp ${this._level("disk_temperature", temp.c)}">${temp.text}</span>
+          <span class="muted">${size !== null ? fmtBytes(size, this._loc()) : ""}${
+            hours !== null ? ` · ${Math.round(hours).toLocaleString(this._loc())} ${this._t("hours")}` : ""
+          }</span>
+        </div>
+      </div>`);
     }
     if (!items.length) return "";
     return `<div><div class="section-title">${svgIcon(ICONS.disk)}${this._t("disks")}</div><div class="disks">${items.join(
@@ -517,7 +520,9 @@ export class NasCard extends NasBase {
     const sc = nas.scalars;
     const fans = [];
     if (sc.cpu_fan) fans.push([sc.cpu_fan, this._t("cpu_fan")]);
-    for (const [n, id] of Object.entries(nas.fans)) fans.push([id, `${this._t("device_fan")} ${n}`]);
+    // A lone fan needs no number.
+    const cased = Object.entries(nas.fans);
+    for (const [n, id] of cased) fans.push([id, cased.length > 1 ? `${this._t("device_fan")} ${n}` : this._t("device_fan")]);
     if (!fans.length) return "";
     const tiles = fans.map(([id, label]) => {
       const rpm = num(this._s(id));
