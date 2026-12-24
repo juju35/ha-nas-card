@@ -9,8 +9,9 @@ import { naturalOrder, set } from "./entity-discovery-2.js";
 
 const GLANCES_SCALARS = { cpu_usage: "cpu_usage", memory_usage: "ram_usage", memory_use: "ram_used", uptime: "boot" };
 const GLANCES_VOLUME_KEYS = { disk_usage: "used_pct", disk_used: "used_size", disk_size: "total_size", disk_free: "available_size" };
-// Mounts of the system itself, or of files bound into the Glances container (/etc/hosts…): no storage of the NAS.
-const GLANCES_SYSTEM_MOUNT = /^(?:\/rootfs)?\/(?:boot|dev|etc|nix|overlay|proc|run|snap|sys|tmp|usr|var|mnt\/(?:boot|overlay))(?:\/|$)/;
+// Mounts of the system itself, or of files bound into the Glances container (/etc/hosts…): no storage of the NAS. Drives
+// mounted under /run/media or /var/mnt, as some distributions do, are.
+const GLANCES_SYSTEM_MOUNT = /^(?:\/rootfs)?\/(?:boot|dev|etc|nix|overlay|proc|run(?!\/media\/)|snap|sys|tmp|usr|var(?!\/(?:home|media|mnt|srv)(?:\/|$))|mnt\/(?:boot|overlay))(?:\/|$)/;
 const GLANCES_GPU = /\(GPU [^)]*\)/;
 const GLANCES_DISK = /(?:^|[\s/])(sd[a-z]+|hd[a-z]+|nvme\d+\w*|(?:drivetemp|composite)(?: \d+)?)(?=\s|$)/i;
 // CPU temperatures, the whole package before a single core; then the board's.

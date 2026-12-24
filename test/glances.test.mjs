@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { discover, discoverFor, glancesMounts, listNas, nasSvg, volumeUsage, BRAND_LOGOS, BRAND_NAMES } = load("nas-card.js", [
-  "discover", "discoverFor", "glancesMounts", "listNas", "nasSvg", "volumeUsage", "BRAND_LOGOS", "BRAND_NAMES",
+const { discover, discoverFor, glancesMounts, listNas, nasSvg, volumeUsage, BRAND_LOGOS, BRAND_NAMES, NasCardEditor } = load("nas-card.js", [
+  "discover", "discoverFor", "glancesMounts", "listNas", "nasSvg", "volumeUsage", "BRAND_LOGOS", "BRAND_NAMES", "NasCardEditor",
 ]);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
@@ -97,4 +97,23 @@ test("Glances never takes the place of a NAS with its own integration, nor of a 
   hass.entities = { ...hass.entities, "sensor.ds_cpu": { platform: "synology_dsm", device_id: "zz", translation_key: "cpu_total_load" } };
   assert.equal(discover(hass).brand, "synology");
   assert.equal(discover(hass, "192.168.1.20").brand, "glances");
+});
+
+test("Glances: drives mounted under /run/media or /var/mnt are volumes, the system's mounts are not", () => {
+  const hass = server(["/run/lock", "/run/media/me/USB", "/var/lib/docker", "/var/mnt/data"].map((m) => ["disk_usage", `${m} disk usage`, 5, "%"]));
+  assert.deepEqual(Object.keys(discover(hass).pools[1].volumes), ["/run/media/me/USB", "/var/mnt/data"]);
+});
+
+test("Glances: the editor of a card mapped by hand does not write a Glances server into it", () => {
+  const hass = server([["cpu_usage", "CPU usage", 12, "%"]]);
+  const nasIn = (config) => {
+    const editor = new NasCardEditor();
+    editor.appendChild = () => {};
+    editor.setConfig(config);
+    editor.hass = hass;
+    return editor._form.data.nas;
+  };
+  assert.equal(nasIn({ entities: { ram: "sensor.other_ram" } }), undefined);
+  assert.equal(nasIn({}), "192.168.1.20");
+  assert.equal(nasIn({ nas: "192.168.1.20", entities: { ram: "sensor.other_ram" } }), "192.168.1.20");
 });

@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { THRESHOLDS, lang, modelOptions, t, thresholds } from "./helpers.js";
 import { listNas } from "./entity-discovery.js";
-import { MANUAL_DISK_KEYS, MANUAL_SCALARS, MANUAL_VOLUME_KEYS, discover, nasValue } from "./entity-discovery-2.js";
+import { MANUAL_DISK_KEYS, MANUAL_SCALARS, MANUAL_VOLUME_KEYS, discoverFor, nasValue } from "./entity-discovery-2.js";
 import { wakeEnabled } from "./shared-styles.js";
 import { STRINGS } from "./i18n/strings.js";
 
@@ -277,7 +277,7 @@ export class NasEditorBase extends HTMLElement {
     );
     // Without nas (hand-written YAML), show the NAS the card shows: saving the form then keeps it.
     // Registry NAS by their name in the form (a device id from earlier versions becomes the name on save).
-    if (this._hass) data.nas = nasValue(this._hass, discover(this._hass, data.nas || "")) || data.nas || undefined;
+    if (this._hass) data.nas = nasValue(this._hass, discoverFor(this._hass, this._config)) || data.nas || undefined;
     this._form.hass = this._hass;
     this._form.data = data;
     this._form.schema = this._schema();
