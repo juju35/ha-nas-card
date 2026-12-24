@@ -4,6 +4,7 @@
 import { ICONS } from "./core.js";
 import { bootAge, durationSeconds, esc, fmtRate, fmtUptime, svgIcon, toBps } from "./helpers.js";
 import { discoverFor, volumeUsage } from "./entity-discovery-2.js";
+import { glancesTwin } from "./glances.js";
 import { BANNER_STYLE, BASE_STYLE, inDialog, spark, watchOutside } from "./shared-styles.js";
 import { NasCard } from "./full-card.js";
 
@@ -171,11 +172,13 @@ export class NasMiniCard extends NasCard {
       let used = 0;
       let total = 0;
       const pcts = [];
+      const seen = new Set();
       for (const pool of Object.values(nas.pools))
         for (const vol of Object.values(pool.volumes)) {
           const u = volumeUsage(this._hass, vol);
           // A volume whose used space is unknown is left out of both totals.
           if (u.total && u.used !== null) {
+            if (glancesTwin(nas, u, seen)) continue;
             total += u.total;
             used += u.used;
           } else if (u.pct !== null) pcts.push(u.pct);

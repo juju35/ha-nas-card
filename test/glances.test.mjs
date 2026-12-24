@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { discover, discoverFor, glancesMounts, listNas, nasSvg, volumeUsage, BRAND_LOGOS, BRAND_NAMES, NasCardEditor } = load("nas-card.js", [
-  "discover", "discoverFor", "glancesMounts", "listNas", "nasSvg", "volumeUsage", "BRAND_LOGOS", "BRAND_NAMES", "NasCardEditor",
+const { discover, discoverFor, glancesMounts, listNas, nasSvg, volumeUsage, BRAND_LOGOS, BRAND_NAMES, NasCardEditor, NasMiniCard } = load("nas-card.js", [
+  "discover", "discoverFor", "glancesMounts", "listNas", "nasSvg", "volumeUsage", "BRAND_LOGOS", "BRAND_NAMES", "NasCardEditor", "NasMiniCard",
 ]);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
@@ -116,4 +116,24 @@ test("Glances: the editor of a card mapped by hand does not write a Glances serv
   assert.equal(nasIn({ entities: { ram: "sensor.other_ram" } }), undefined);
   assert.equal(nasIn({}), "192.168.1.20");
   assert.equal(nasIn({ nas: "192.168.1.20", entities: { ram: "sensor.other_ram" } }), "192.168.1.20");
+});
+
+test("Glances: a mount with spaces stays one volume when some of its sensors are disabled, in any language", () => {
+  const hass = server([
+    ["disk_usage", "/DATA utilisation du disque", 5, "%"],
+    ["disk_usage", "/media/My Disk utilisation du disque", 5, "%"],
+    ["disk_used", "/media/My Disk disque utilisé", 5, "GiB"],
+  ]);
+  const { volumes } = discover(hass).pools[1];
+  assert.deepEqual(Object.keys(volumes), ["/DATA", "/media/My Disk"]);
+  assert.deepEqual(Object.keys(volumes["/media/My Disk"]).sort(), ["labelText", "used_pct", "used_size"]);
+});
+
+test("Glances: the mini card counts once a file system seen under two paths, and two new drives twice", () => {
+  const storage = (rows) => {
+    const card = Object.assign(new NasMiniCard(), { _config: { show_history: false }, _hass: { ...server(rows), language: "en" } });
+    return card._render().replace(/<[^>]+>/g, " ").match(/Storage\s+(\d+)%/)?.[1];
+  };
+  assert.equal(storage([...fs("/DATA", 90, 100), ...fs("/media/data", 90, 100), ...fs("/media/HDD", 10, 100)]), "50");
+  assert.equal(storage([...fs("/media/a", 0.5, 100), ...fs("/media/b", 0.5, 100), ...fs("/media/c", 100, 100)]), "34");
 });

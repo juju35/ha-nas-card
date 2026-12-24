@@ -21,21 +21,31 @@ const GLANCES_PHYSICAL_NET = /(?:^|\s)(?:eth\d+|en[opsx]\w+|bond\d+|br\d+|wl\w+)
 const GLANCES_VIRTUAL_NET = /(?:^|\s)(?:lo|hassio|(?:docker|veth|br-|virbr|vnet|zt|tailscale|wg|tun|tap)\S*)(?=\s|$)/i;
 
 /** The mount point in each name: from its slash (or drive letter) up to the words every name ends with. */
-export const glancesMounts = (names) => {
+export const glancesMounts = (names, known = []) => {
   const words = names.map((n) => {
     const m = /(?:^|\s)(?=\/|[A-Z]:(?:[\\/]|\s|$))/.exec(n);
     return m ? n.slice(m.index).trim().split(/\s+/) : null;
   });
+  // A mount already told apart among more names comes first: fewer names (disabled sensors) say less.
+  const seen = (w) => known.filter((k) => `${w.join(" ")} `.startsWith(`${k} `)).sort((a, b) => b.length - a.length)[0];
   const found = words.filter(Boolean);
   if (found.length === 1) {
     // Nothing to compare a lone name with: the integration's own English words are known, else the first word.
     const text = found[0].join(" ");
     const mount = text.replace(/ disk (?:usage|used|size|free)$/i, "");
-    return words.map((w) => w && (mount === text ? w[0] : mount));
+    return words.map((w) => w && (seen(w) ?? (mount === text ? w[0] : mount)));
   }
   let end = 0;
   while (found.length && found.every((w) => w.length - 1 > end && w.at(-1 - end) === found[0].at(-1 - end))) end++;
-  return words.map((w) => w && w.slice(0, w.length - end).join(" "));
+  return words.map((w) => w && (seen(w) ?? w.slice(0, w.length - end).join(" ")));
+};
+
+/** Whether a volume is one already counted, seen by Glances under another path (a bind mount, a subvolume): same size, same
+ * used space. Under 1 GiB used, two new drives of one model look the same: both count. `seen` is filled as it goes. */
+export const glancesTwin = (nas, u, seen) => {
+  if (nas.brand !== "glances" || !(u.used >= 1024 ** 3)) return false;
+  const key = `${u.used}/${u.total}`;
+  return seen.has(key) || !seen.add(key);
 };
 
 /** Fill `nas` from the entities (sorted ids) of one Glances device. */
@@ -50,9 +60,10 @@ export const mapGlances = (hass, nas, ids) => {
   }
 
   const volumes = {};
-  for (const [tk, slot] of Object.entries(GLANCES_VOLUME_KEYS)) {
+  const bySize = Object.entries(GLANCES_VOLUME_KEYS).sort(([a], [b]) => (groups[b]?.length ?? 0) - (groups[a]?.length ?? 0));
+  for (const [tk, slot] of bySize) {
     const list = groups[tk] || [];
-    const mounts = glancesMounts(list.map(nameOf));
+    const mounts = glancesMounts(list.map(nameOf), Object.keys(volumes));
     list.forEach((id, i) => {
       if (mounts[i]) set((volumes[mounts[i]] ??= { labelText: mounts[i] }), slot, id);
     });
