@@ -16,7 +16,7 @@ export default {
   hours: "時間",
   days: "日",
   minutes: "分",
-  no_nas: "NAS のエンティティが見つかりません。対応する統合（UGREEN NAS、Synology DSM、OpenMediaVault、QNAP、ASUSTOR）はインストールされていますか？",
+  no_nas: "NAS のエンティティが見つかりません。対応する統合（UGREEN NAS、Synology DSM、OpenMediaVault、Glances、QNAP、ASUSTOR）はインストールされていますか？",
   unknown_nas: "NAS が見つかりません",
   status_ok: "正常",
   status_problem: "警告",
@@ -60,7 +60,7 @@ export default {
   life_ok: "寿命正常",
   low_life: "寿命低下",
   // Editor
-  nas: "NAS（UGREEN、Synology DSM、OpenMediaVault、QNAP、ASUSTOR のデバイス）",
+  nas: "NAS（UGREEN、Synology DSM、OpenMediaVault、Glances、QNAP、ASUSTOR のデバイス）",
   title: "タイトル（任意、既定は NAS の名前）",
   show_image: "NAS の画像を表示",
   illustration: "アニメーションのイラスト",

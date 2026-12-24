@@ -8,8 +8,10 @@
 // QNAP keeps everything on one device and tells volumes and drives apart in the entity names.
 import { attrBytes, num, toBytes } from "./helpers.js";
 import { discoverUgreen } from "./entity-discovery.js";
+import { mapGlances } from "./glances.js";
 
-export const REGISTRY_PLATFORMS = { synology: "synology_dsm", qnap: "qnap", asustor: "asustor", unraid: "unraid", unraid_agent: "unraid_management_agent", omv: "omv" };
+// Glances comes last: it runs on any machine, so a NAS with an integration of its own is the default before it.
+export const REGISTRY_PLATFORMS = { synology: "synology_dsm", qnap: "qnap", asustor: "asustor", unraid: "unraid", unraid_agent: "unraid_management_agent", omv: "omv", glances: "glances" };
 // Unraid through its two integrations: "Unraid" (GraphQL API, domain unraid) and "Unraid Management Agent" (the
 // agent plugin, domain unraid_management_agent). Both keep the server on one device and tell the disks and network
 // interfaces apart in the entity names (the agent also in a disk_name attribute).
@@ -279,6 +281,12 @@ export const discoverRegistry = (hass, brand, nasId) => {
   nas.info = { name: dev.name_by_user || dev.name, model: dev.model, version: dev.sw_version, url: dev.configuration_url };
   const units = [];
   if (brand === "omv") cache.set(unitsKey, units);
+  if (brand === "glances") {
+    nas.pools[1] = { volumes: {}, disks: {} };
+    mapGlances(hass, nas, byRoot.get(rootId));
+    cache.set(key, nas);
+    return nas;
+  }
   const SCALARS_BY_KEY = { synology: SYNO_SCALARS, qnap: QNAP_SCALARS, asustor: ASUSTOR_SCALARS, unraid: UNRAID_SCALARS, unraid_agent: UNRAID_SCALARS }[brand];
   const unraid = UNRAID_BRANDS.has(brand);
   const pool = (nas.pools[1] = { volumes: {}, disks: {} });
@@ -525,15 +533,17 @@ const applyManualEntities = (base, spec) => {
 /** The NAS a card shows: what is discovered (the `nas` option), with the roles of its `entities` option over it; without
  * any NAS discovered, the `entities` alone make one. */
 export const discoverFor = (hass, config) => {
-  const base = discover(hass, config?.nas);
+  const found = discover(hass, config?.nas);
   const spec = config?.entities;
-  if (!manualIsObject(spec)) return base;
+  if (!manualIsObject(spec)) return found;
+  // A server mapped by hand does not borrow the readings of a machine watched by Glances that the card did not ask for.
+  const base = found.brand === "glances" && !config.nas ? discoverUgreen(hass) : found;
   const key = base.nasId ? base : null;
   const hit = _manualCache.get(spec);
-  if (hit && hit.key === key) return hit.nas ?? base;
+  if (hit && hit.key === key) return hit.nas ?? found;
   const nas = applyManualEntities(base, spec);
   _manualCache.set(spec, { key, nas });
-  return nas ?? base;
+  return nas ?? found;
 };
 
 /** Compute used/total bytes of a volume from the raw sensors (fallback to the human ones). */

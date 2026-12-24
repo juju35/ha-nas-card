@@ -18,12 +18,13 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/qnap.png" alt="QNAP" width="64">&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="ASUSTOR" width="64">&nbsp;&nbsp;
   <a href="https://www.openmediavault.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="OpenMediaVault" width="64"></a>&nbsp;&nbsp;
+  <a href="https://nicolargo.github.io/glances/"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="Glances" width="64"></a>&nbsp;&nbsp;
   <a href="https://unraid.net"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="Unraid" width="64"></a>
 </p>
 
-Lovelace cards for Home Assistant to monitor NAS devices — [UGREEN](https://nas.ugreen.com), [Synology](https://www.synology.com), [QNAP](https://www.qnap.com), [ASUSTOR](https://www.asustor.com), [OpenMediaVault](https://www.openmediavault.org) and [Unraid](https://unraid.net) servers: CPU, RAM, temperatures, disks, RAID volumes and network at a glance.
+Lovelace cards for Home Assistant to monitor NAS devices — [UGREEN](https://nas.ugreen.com), [Synology](https://www.synology.com), [QNAP](https://www.qnap.com), [ASUSTOR](https://www.asustor.com), [OpenMediaVault](https://www.openmediavault.org) and [Unraid](https://unraid.net) servers, and any server watched by [Glances](https://nicolargo.github.io/glances/) (ZimaOS, CasaOS…): CPU, RAM, temperatures, disks, RAID volumes and network at a glance.
 
-The cards are built on top of the [UGREEN NAS integration](https://github.com/Tom-Bom-badil/home-assistant_ugreen-nas), and of the [Synology DSM](https://www.home-assistant.io/integrations/synology_dsm/) and [QNAP](https://www.home-assistant.io/integrations/qnap/) integrations included in Home Assistant, of the [OpenMediaVault integration](https://github.com/tomaae/homeassistant-openmediavault), of the [ASUSTOR integration](https://github.com/aubierr/ha-asustor), and of the [Unraid](https://github.com/ruaan-deysel/ha-unraid) and [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) integrations: entities are **discovered automatically**, you don't have to pick them one by one, and it works whatever your Home Assistant language.
+The cards are built on top of the [UGREEN NAS integration](https://github.com/Tom-Bom-badil/home-assistant_ugreen-nas), and of the [Synology DSM](https://www.home-assistant.io/integrations/synology_dsm/), [QNAP](https://www.home-assistant.io/integrations/qnap/) and [Glances](https://www.home-assistant.io/integrations/glances/) integrations included in Home Assistant, of the [OpenMediaVault integration](https://github.com/tomaae/homeassistant-openmediavault), of the [ASUSTOR integration](https://github.com/aubierr/ha-asustor), and of the [Unraid](https://github.com/ruaan-deysel/ha-unraid) and [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) integrations: entities are **discovered automatically**, you don't have to pick them one by one, and it works whatever your Home Assistant language.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-nas-card&category=plugin)
 
@@ -78,6 +79,7 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/qnap.png" alt="" width="16"> [QNAP](https://www.home-assistant.io/integrations/qnap/) (built in) | QNAP | CPU, RAM, temperature, network, volumes, drives, server status, QTS / QuTS hero firmware; no fans |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="" width="16"> [ASUSTOR](https://github.com/aubierr/ha-asustor) (SNMP, custom) | ASUSTOR | CPU, RAM, temperatures, fans, network, volumes (RAID level and status), disks (SMART), ADM version and update; no server status, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="" width="16"> [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) (custom) | OpenMediaVault servers | CPU, memory, uptime, network and filesystem usage |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="" width="16"> [Glances](https://www.home-assistant.io/integrations/glances/) (built in) | Any server running Glances: ZimaOS, CasaOS, a Linux box… | CPU, RAM, temperatures, fans, uptime, network, file systems (as volumes), drive temperatures; no model, no server status, no RAID state, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version; no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS update, reboot and shutdown |
 
@@ -91,7 +93,8 @@ Home Assistant 2024.8 or later, and at least one of:
 - the [Synology DSM integration](https://www.home-assistant.io/integrations/synology_dsm/) (included in Home Assistant)
 - the [QNAP integration](https://www.home-assistant.io/integrations/qnap/) (included in Home Assistant)
 - the [ASUSTOR integration](https://github.com/aubierr/ha-asustor) (custom integration, reads the NAS over SNMP: enable SNMP in ADM under **Services → SNMP** first)
-- the [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) integration, or
+- the [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) integration
+- the [Glances integration](https://www.home-assistant.io/integrations/glances/) (included in Home Assistant, with Glances running in web server mode on the server), or
 - the [Unraid integration](https://github.com/ruaan-deysel/ha-unraid) (custom integration, Unraid 7.2+ API key) or the [Unraid Management Agent integration](https://github.com/ruaan-deysel/ha-unraid-management-agent) (custom integration, with the Unraid Management Agent plugin on the server)
 
 <!-- ha-marketplace:exclude-start -->
@@ -126,7 +129,7 @@ Or manually:
 
 ### Visual editor
 
-Edit a dashboard, click **Add card** and search for **NAS Card** or **NAS Mini Card**. The first NAS found is preselected; pick another one in the list if you have several (UGREEN, Synology, QNAP, ASUSTOR, OpenMediaVault and Unraid servers are listed together), set an optional title, choose the picture (listed by brand: « QNAP TS-464 », « Synology DS923+ », « UGREEN DXP4800 Plus »…), the sections to display and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
+Edit a dashboard, click **Add card** and search for **NAS Card** or **NAS Mini Card**. The first NAS found is preselected; pick another one in the list if you have several (UGREEN, Synology, QNAP, ASUSTOR, OpenMediaVault, Glances and Unraid servers are listed together), set an optional title, choose the picture (listed by brand: « QNAP TS-464 », « Synology DS923+ », « UGREEN DXP4800 Plus »…), the sections to display and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
 
 ### Minimal
 
@@ -182,7 +185,7 @@ language: fr
 
 | Option | Card | Default | Description |
 |---|---|---|---|
-| `nas` | both | First NAS found | NAS to display (only needed with several NAS): the `UGNAS_device_id` attribute for UGREEN, the NAS device name for Synology DSM, QNAP, ASUSTOR, OpenMediaVault and Unraid (its device id when two NAS share a name; device ids from earlier versions are still read) — pick it in the visual editor |
+| `nas` | both | First NAS found | NAS to display (only needed with several NAS): the `UGNAS_device_id` attribute for UGREEN, the NAS device name for Synology DSM, QNAP, ASUSTOR, OpenMediaVault, Glances and Unraid (its device id when two NAS share a name; device ids from earlier versions are still read) — pick it in the visual editor |
 | `title` | both | NAS name | Card title |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle under the title |
@@ -190,8 +193,8 @@ language: fr
 | `illustration_theme` | both | `auto` | Illustration theme: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_image` | both | `true` | Show the NAS picture |
 | `image` | both | NAS model | Picture to show: a model name (`DXP4800 Plus`, `DXP480T Plus`, `DH4300 Plus`, `DS923+`, `DS1821+`, `RS822+`, `TS-464`, `TVS-h674`, `TS-873AeU`… — see the [drawn models](#screenshots)) or an image URL (e.g. `/local/my-nas.png`). By default the picture follows the model reported by the integration; an unknown model of a known family is drawn from its bay count |
-| `url` | both | Device configuration URL | Web interface of the NAS, opened by a click on the NAS picture. By default the configuration URL of the NAS device in Home Assistant (the « Visit » link of the device page), set by the UGREEN NAS and Synology DSM integrations; the QNAP and ASUSTOR integrations have none, so set it for a QNAP or ASUSTOR NAS (e.g. `http://192.168.1.10:8080`) |
-| `brand_url` | both | Brand website | Website opened by a click on the header icon: [nas.ugreen.com](https://nas.ugreen.com), [synology.com](https://www.synology.com), [qnap.com](https://www.qnap.com) [asustor.com](https://www.asustor.com), [openmediavault.org](https://www.openmediavault.org) or [unraid.net](https://unraid.net) by default |
+| `url` | both | Device configuration URL | Web interface of the NAS, opened by a click on the NAS picture. By default the configuration URL of the NAS device in Home Assistant (the « Visit » link of the device page), set by the UGREEN NAS and Synology DSM integrations; the QNAP, ASUSTOR and Glances integrations have none, so set it for these NAS (e.g. `http://192.168.1.10:8080`) |
+| `brand_url` | both | Brand website | Website opened by a click on the header icon: [nas.ugreen.com](https://nas.ugreen.com), [synology.com](https://www.synology.com), [qnap.com](https://www.qnap.com) [asustor.com](https://www.asustor.com), [openmediavault.org](https://www.openmediavault.org), [Glances](https://nicolargo.github.io/glances/) or [unraid.net](https://unraid.net) by default |
 | `show_system` | both | `true` | CPU, RAM and temperature gauges, uptime, CPU model |
 | `show_network` | both | `true` | Network download / upload |
 | `show_history` | both | `true` | 24 h curves behind the download / upload tiles (on the mini card, the rates then show as tiles above the footer instead of in it) and behind the CPU and RAM gauges and mini card bars (0–100 % scale), from the recorder's 5-minute statistics, fetched in one query (needs sensors with a `state_class`; a sensor without one simply gets no curve). Sections hidden with `show_system` / `show_network` are not fetched. Points sit at their time over the last 24 hours, and the curve breaks where data is missing |
@@ -409,7 +412,7 @@ The cards read the Home Assistant entity and device registries instead of entity
 - **Synology DSM**: volumes and disks are child devices of the NAS; their labels and the disk models come from there. The security status binary sensor feeds the status pill (« Normal » / « Warning »), and the uptime comes from the **Last boot** sensor. The DSM version is shown under the model. A disk is shown in red when its status or SMART status is not normal, or when its **Exceeded max bad sectors** or **Below min remaining life** binary sensor is on. The DSM **update** entity of the NAS shows an « Update available » chip with the new version while it is on, the **Reboot** button (found by its `restart` device class) adds a reboot button at the end of the system facts, and the **Shutdown** button (`mdi:power`, no device class) a shutdown button beside it (`show_shutdown: false` hides it): each asks for a confirmation at the top of the card before pressing it.
 - **QNAP**: everything sits on one device; volumes and drives are told apart by the identifier the integration inserts in the entity names (for example `DataVol1` or `0:1`). The first network interface feeds the network tiles, and the firmware is shown as QTS or QuTS hero.
 - Some useful sensors are disabled by default by these integrations — on QNAP, drive temperatures, SMART statuses, memory sizes, network rates and volume used space; on Synology, total volume sizes; on ASUSTOR, the total and used volume sizes (deduced from the free space and the used percentage when disabled) and the disk sizes. Enable them in **Settings → Devices & services → Entities** to fill the matching sections of the card (missing sizes are completed from the used percentage when possible).
-- Fans are not reported by these integrations: the fans section only shows on UGREEN and ASUSTOR NAS.
+- Fans are not reported by these integrations: the fans section only shows on UGREEN and ASUSTOR NAS, and on Unraid and Glances servers that report them.
 
 ### ASUSTOR
 
@@ -420,6 +423,16 @@ The [ha-asustor](https://github.com/aubierr/ha-asustor) integration (SNMP) is di
 Select the server by its Home Assistant device name in either card. For `omv`, the card groups disks by configuration entry and shows their usage under **Volumes**. A disk needs no parent link. Reachability, updates and power buttons appear when the integration exposes them.
 
 For `openmediavault`, select the System device. Each percentage sensor on its Filesystem device represents one volume.
+
+### Glances
+
+Each server of the Glances integration is one device, named after its address: rename it in Home Assistant to give the card a better name, or set `title`. Glances runs on any machine, so its servers are listed last, and a card without `nas` shows a NAS of another integration first.
+
+- **Volumes**: one per file system Glances sees. The system's own mounts (`/boot`, `/etc`, `/usr`, `/var`…) are left out. In a container, Glances only sees what is mounted into it: mount the storage to have it shown.
+- **Temperatures**: the CPU package (else a core), then the board. Drive temperatures (`sda`, an NVMe drive's *Composite*…) show under **Disks**.
+- **Network**: the first physical interface (`eth0`, `enp1s0`…); container, bridge and VPN interfaces are ignored.
+
+The names of the file systems, sensors and interfaces are read from the entity names: renaming these entities can hide them from the card. A server the discovery does not read well can be mapped by hand with [`entities`](#manual-entities-entities).
 
 ### Unraid
 
@@ -516,7 +529,7 @@ Contributions for additional languages are welcome!
 
 UGREEN and its logo are trademarks of UGREEN Group; Synology, DSM and the Synology logo are trademarks of Synology Inc.; QNAP, QTS, QuTS hero and the QNAP logo are trademarks of QNAP Systems, Inc.; ASUSTOR, ADM and the ASUSTOR logo are trademarks of ASUSTOR Inc.; Unraid and the Unraid logo are trademarks of Lime Technology, Inc. The NAS pictures are drawings, not product photos. This project is not affiliated with UGREEN, Synology, QNAP, ASUSTOR or Lime Technology.
 
-The OpenMediaVault logo comes from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/openmediavault.svg).
+The OpenMediaVault and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
 
 ## License
 

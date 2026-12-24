@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.32.0 - 2026-12-25
+
+### Features
+- Show the servers watched by Glances (ZimaOS, CasaOS, any Linux box) in NAS Card and NAS Mini Card: CPU, RAM, temperatures, fans, uptime, network, file systems as volumes, and drive temperatures (juju35/ha-homelab-panel#60). They are listed after the other NAS, and never mix with a server mapped by hand with `entities`.
+
 ## 1.31.1 - 2026-12-23
 
 ### Fixes
