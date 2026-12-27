@@ -10,7 +10,7 @@ import { UNRAID_BRANDS, discoverFor, fireMoreInfo, morph, sameSig, textWidth } f
 export let _nasUid = 0;
 
 export const BASE_STYLE = `
-  :host { --nas-accent: #00b46e; --nas-ok: var(--success-color, #43a047); --nas-warn: var(--warning-color, #ffa600); --nas-crit: var(--error-color, #db4437);
+  :host { display: block; --nas-accent: #00b46e; --nas-ok: var(--success-color, #43a047); --nas-warn: var(--warning-color, #ffa600); --nas-crit: var(--error-color, #db4437);
           --nas-na: var(--disabled-text-color, #9e9e9e); }
   /* The card is the container of the width queries below (narrow header, volume rows, mini card footer). */
   ha-card { overflow: hidden; position: relative; container-type: inline-size; container-name: nas-card; }
@@ -731,11 +731,22 @@ export class NasBase extends HTMLElement {
     this._fitPill();
   }
 
+  // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
+  // drawing meanwhile, or a page scrolled to its end would move up.
+  _fitPill() {
+    const { style } = this;
+    if (style) style.minHeight = `${this._fitHeight || 0}px`;
+    this._measurePill();
+    if (!style) return;
+    style.minHeight = "";
+    this._fitHeight = this.offsetHeight;
+  }
+
   // The status pill goes right after the title only when the whole title and the whole label fit there; otherwise it
   // takes a line of its own under the subtitle (.titles.below, the subtitle on one line). When the label does not fit
   // that line either, or the banner has no room for the three lines above its strip, the pill keeps its dot only
   // (.titles.dot-only, back beside the title when the dot fits there). Measured after render, in every language.
-  _fitPill() {
+  _measurePill() {
     // Home Assistant's <ha-card> (a Lit element) shows its content only from its first update, a microtask after it
     // is connected: measured before, everything is 0 px wide and the pill lands on the wrong line. Fitted then.
     const haCard = this.shadowRoot?.querySelector?.("ha-card");
