@@ -9,6 +9,27 @@ import { UNRAID_BRANDS, discoverFor, fireMoreInfo, morph, sameSig, textWidth } f
 
 export let _nasUid = 0;
 
+// The Ping sensors and their names, looked for once per update among the states: a card reads them several times for
+// one drawing. Home Assistant gives new objects at each change, it never edits them.
+let _pingFound = {};
+const _pingName = (value) => String(value || "").toLowerCase().replace(/[^a-z\d]+/g, "_").replace(/^_|_$/g, "");
+const _pingSensors = (hass) => {
+  const { states, entities, devices } = hass || {};
+  if (_pingFound.list && _pingFound.states === states && _pingFound.entities === entities && _pingFound.devices === devices) return _pingFound.list;
+  const list = [];
+  for (const id in states) {
+    if (!id.startsWith("binary_sensor.")) continue;
+    const entry = entities?.[id];
+    if (entry?.platform && entry.platform !== "ping") continue;
+    const { friendly_name, device_class, host, ip_address } = states[id].attributes || {};
+    if (!entry?.platform && device_class !== "connectivity") continue;
+    const device = devices?.[entry?.device_id];
+    list.push({ id, names: [id.slice(14), friendly_name, device?.name_by_user, device?.name, host, ip_address].map(_pingName).filter(Boolean) });
+  }
+  _pingFound = { states, entities, devices, list };
+  return list;
+};
+
 export const BASE_STYLE = `
   :host { display: block; --nas-accent: #00b46e; --nas-ok: var(--success-color, #43a047); --nas-warn: var(--warning-color, #ffa600); --nas-crit: var(--error-color, #db4437);
           --nas-na: var(--disabled-text-color, #9e9e9e); }
@@ -446,22 +467,14 @@ export class NasBase extends HTMLElement {
   // Find an existing Ping (ICMP) connectivity sensor for this NAS by its host or exact name.
   // Never use an unrelated Ping sensor (important on dashboards with multiple NAS devices).
   _autoPing(nas) {
-    const normalized = (value) => String(value || "").toLowerCase().replace(/[^a-z\d]+/g, "_").replace(/^_|_$/g, "");
     const url = String(this._config.url || nas.info?.url || "");
     const host = url.match(/^\w+:\/\/([^/:?#]+)/)?.[1];
-    const aliases = new Set([host, nas.info?.name, nas.brand === "manual" ? null : nas.nasId, this._config.nas, this._config.title].map(normalized).filter((v) => v.length >= 3));
+    const aliases = new Set([host, nas.info?.name, nas.brand === "manual" ? null : nas.nasId, this._config.nas, this._config.title].map(_pingName).filter((v) => v.length >= 3));
     if (!aliases.size) return null;
     let best = null;
     let bestScore = 0;
     let tied = false;
-    for (const [id, state] of Object.entries(this._hass?.states || {})) {
-      if (!id.startsWith("binary_sensor.")) continue;
-      const entry = this._hass?.entities?.[id];
-      if (entry?.platform && entry.platform !== "ping") continue;
-      if (!entry?.platform && state.attributes?.device_class !== "connectivity") continue;
-      const device = this._hass?.devices?.[entry?.device_id];
-      const names = [id.slice(14), state.attributes?.friendly_name, device?.name_by_user, device?.name, state.attributes?.host, state.attributes?.ip_address]
-        .map(normalized).filter(Boolean);
+    for (const { id, names } of _pingSensors(this._hass)) {
       const score = Math.max(0, ...names.flatMap((name) => [...aliases].map((alias) =>
         name === alias ? 3 : name === `${alias}_ping` || name === `ping_${alias}` || name === `${alias}_connectivity` ? 2 : 0
       )));

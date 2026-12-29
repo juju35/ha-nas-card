@@ -2122,6 +2122,27 @@ test("Wake-on-LAN: automatically find a matching Ping binary sensor and ignore u
   assert.equal(el._powerState(nas), "online");
 });
 
+test("Ping: the states are searched once per update, whatever the number of cards and readings", async () => {
+  const base = await registryHass("synology");
+  let scans = 0;
+  const seen = (states) => new Proxy(states, { ownKeys: (o) => (scans++, Reflect.ownKeys(o)) });
+  const sensor = { state: "on", attributes: { device_class: "connectivity" } };
+  const cards = [new NasCard(), new NasCard()];
+  for (const el of cards) el._config = { nas: "diskstation" };
+  const nas = discover(base, "diskstation");
+  const read = (states) => {
+    const hass = { ...base, states: seen(states) };
+    return cards.flatMap((el) => {
+      el._hass = hass;
+      return [el._pingEntity(nas), el._pingEntity(nas)];
+    });
+  };
+  assert.deepEqual(read(base.states), [null, null, null, null]);
+  assert.equal(scans, 1);
+  assert.deepEqual(new Set(read({ ...base.states, "binary_sensor.diskstation_ping": sensor })), new Set(["binary_sensor.diskstation_ping"]));
+  assert.equal(scans, 2);
+});
+
 test("Wake-on-LAN: Ping lookup by NAS IP, and telemetry fallback when Ping is missing", async () => {
   const base = await registryHass("synology");
   const el = new NasCard();
@@ -2134,7 +2155,9 @@ test("Wake-on-LAN: Ping lookup by NAS IP, and telemetry fallback when Ping is mi
   const nas = discover(el._hass, "diskstation");
   assert.equal(el._autoPing(nas), "binary_sensor.192_168_1_20");
   assert.equal(el._powerState(nas), "offline");
-  delete el._hass.states["binary_sensor.192_168_1_20"];
+  // New objects at each change, as Home Assistant gives them
+  const { "binary_sensor.192_168_1_20": _gone, ...left } = el._hass.states;
+  el._hass = { ...el._hass, states: left };
   assert.equal(el._pingEntity(nas), null);
   assert.equal(el._powerState(nas), "online"); // Live Synology telemetry.
 });

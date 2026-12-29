@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.32.2 - 2026-12-29
+
+### Performance
+- With many entities, the card is drawn faster: the Ping sensor of the NAS is looked for once per update, instead of several times per card among every state.
+
 ## 1.32.1 - 2026-12-27
 
 ### Fixes
