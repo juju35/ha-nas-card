@@ -55,6 +55,7 @@ export default {
   update: "Ажурирање",
   packages: "Пакети",
   package_community: "Заједница",
+  package_plugins: "Додаци",
   package_candidate: "Проверите у DSM-у",
   package_skipped: "Прескочено",
   package_progress: "У току",

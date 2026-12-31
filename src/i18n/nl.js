@@ -55,6 +55,7 @@ export default {
   update: "Update",
   packages: "Pakketten",
   package_community: "Gemeenschap",
+  package_plugins: "Plug-ins",
   package_candidate: "Controleer in DSM",
   package_skipped: "Overgeslagen",
   package_progress: "Bezig",

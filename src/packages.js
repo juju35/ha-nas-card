@@ -40,14 +40,22 @@ export const packageCatalog = (feed, os, now) => {
   return offers;
 };
 
-export const packageRows = (nas, states, feed, now = Date.now()) => {
-  const offers = packageCatalog(feed, states[nas.scalars.update], now);
+// A container is named after its image without its registry nor its tag ("ghcr.io/home/app:2.1" → "app").
+const containerName = (title) => title.split("@")[0].split("/").pop().split(":")[0];
+
+// `kinds`: update entity → "plugin" or "container" (Unraid); any other is a Synology package, the only ones the
+// community feed completes. A container has no version to show: a tag that does not move, or an image digest.
+export const packageRows = (nas, states, feed, now = Date.now(), kinds = {}) => {
+  const offers = nas.brand === "synology" ? packageCatalog(feed, states[nas.scalars.update], now) : new Map();
   const rows = [];
   for (const id of nas.packages ?? []) {
     const s = states[id];
     if (!s || s.state === "unavailable") continue;
     const a = s.attributes ?? {};
-    const name = packageText(a.title) || packageText(a.friendly_name) || id;
+    const kind = kinds[id] ?? "package";
+    const title = packageText(a.title);
+    const full = packageText(a.friendly_name) || id;
+    const name = (kind === "container" ? containerName(title) : title) || full;
     const installed = packageText(a.installed_version);
     const native = packageText(a.latest_version);
     const candidate = offers.get(id);
@@ -61,7 +69,11 @@ export const packageRows = (nas, states, feed, now = Date.now()) => {
     else if (s.state === "on") status = "update_available";
     else if (community && comparePackage(latest, installed) > 0) status = "package_candidate";
     else if (installed && installed === latest) status = "up_to_date";
-    rows.push({ id, name, installed, latest, community, status });
+    rows.push({ id, name, full, kind, installed, latest, community, status });
   }
+  // Two containers of the same image are told apart by the names of their entities.
+  const count = new Map();
+  for (const r of rows) count.set(r.name, (count.get(r.name) ?? 0) + 1);
+  for (const r of rows) if (r.kind === "container" && count.get(r.name) > 1) r.name = r.full;
   return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 };

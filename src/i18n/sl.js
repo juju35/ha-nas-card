@@ -55,6 +55,7 @@ export default {
   update: "Posodobitev",
   packages: "Paketi",
   package_community: "Skupnost",
+  package_plugins: "Vtičniki",
   package_candidate: "Preveri v DSM",
   package_skipped: "Preskočeno",
   package_progress: "V teku",

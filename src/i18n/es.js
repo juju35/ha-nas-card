@@ -55,6 +55,7 @@ export default {
   update: "Actualización",
   packages: "Paquetes",
   package_community: "Comunidad",
+  package_plugins: "Plugins",
   package_candidate: "Verificar en DSM",
   package_skipped: "Omitida",
   package_progress: "En curso",

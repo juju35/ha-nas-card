@@ -55,6 +55,7 @@ export default {
   update: "Ενημέρωση",
   packages: "Πακέτα",
   package_community: "Κοινότητα",
+  package_plugins: "Πρόσθετα",
   package_candidate: "Έλεγχος στο DSM",
   package_skipped: "Παραλείφθηκε",
   package_progress: "Σε εξέλιξη",

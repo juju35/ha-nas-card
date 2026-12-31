@@ -5,6 +5,7 @@ import { packageRows } from "./packages.js";
 import { ICONS } from "./core.js";
 import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
+import { PACKAGE_KINDS } from "./entity-discovery-2.js";
 import { DEVICE_ID_RE, UNRAID_SIZE_ATTRS, discover, discoverFor, nasValue, volumeUsage } from "./entity-discovery-2.js";
 import { BANNER_STYLE, BASE_STYLE, HIST_REFRESH, HIST_WAIT, HIST_WINDOW, NasBase, histPoints, inDialog, spark, watchOutside } from "./shared-styles.js";
 import { NET_STYLE } from "./mini-card.js";
@@ -220,17 +221,18 @@ export class NasCard extends NasBase {
     // A separate Ping sensor can be off even when DSM is returning live data.
     // Rely on each package entity's availability and leave power controls alone.
     if (!nas.packages?.length || this._config.show_packages === false) return "";
-    const rows = packageRows(nas, this._hass.states, this._s(this._config.community_packages_entity));
+    const kinds = Object.fromEntries(nas.packages.map((id) => [id, PACKAGE_KINDS[this._hass.entities?.[id]?.translation_key]]));
+    const rows = packageRows(nas, this._hass.states, this._s(this._config.community_packages_entity), Date.now(), kinds);
     if (!rows.length) return "";
     const label = (key) => esc(this._t(key));
     const order = ["update_available", "package_candidate", "package_progress", "package_skipped", "unknown", "up_to_date"];
     const summary = [];
     const tone = (status) => order.indexOf(status) < 2 ? "warn" : status === "up_to_date" ? "ok" : "na";
     let details = "";
-    for (const community of [false, true]) {
-      const group = rows.filter((r) => r.community === community);
-      if (!group.length) continue;
-      const title = community ? label("package_community") : "DSM";
+    const source = (r) => (r.community ? label("package_community") : r.kind === "plugin" ? label("package_plugins") : r.kind === "container" ? "Docker" : "DSM");
+    const sources = [label("package_plugins"), "Docker", "DSM", label("package_community")].filter((x) => rows.some((r) => source(r) === x));
+    for (const title of sources) {
+      const group = rows.filter((r) => source(r) === title);
       const counts = order.map((status) => {
         const count = group.filter((r) => r.status === status).length;
         if (!count || (status === "up_to_date" && count !== group.length)) return "";
@@ -242,17 +244,16 @@ export class NasCard extends NasBase {
     if (this._packagesOpen) {
       rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
       for (const r of rows) {
-        const source = r.community ? label("package_community") : "DSM";
         const next = r.latest && r.latest !== r.installed && r.status !== "unknown" ? " → " + r.latest : "";
         const cls = tone(r.status);
         details += `<button type="button" class="pkg-row" data-key="${esc(r.id)}" data-entity="${esc(r.id)}">
-          <span>${esc(r.name)}<small>${source} · ${esc((r.installed || "—") + next)}</small></span><span class="chip ${cls}">${label(r.status)}</span>
+          <span>${esc(r.name)}<small>${source(r)}${r.kind === "container" ? "" : ` · ${esc((r.installed || "—") + next)}`}</small></span><span class="chip ${cls}">${label(r.status)}</span>
         </button>`;
       }
     }
     const arrow = this._packagesOpen ? ICONS.chevronDown : ICONS.chevronRight;
     return `<button type="button" class="itile pkg-toggle" data-action="packages" aria-expanded="${this._packagesOpen}">
-      <span class="ihead">${svgIcon(ICONS.packages)}${label("packages")} (${rows.length})${svgIcon(arrow)}</span>${summary.join("")}
+      <span class="ihead">${svgIcon(ICONS.packages)}${nas.brand === "synology" ? label("packages") : sources.join(" · ")} (${rows.length})${svgIcon(arrow)}</span>${summary.join("")}
     </button>${details ? `<div class="itile pkg">${details}</div>` : ""}`;
   }
 

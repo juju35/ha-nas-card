@@ -55,6 +55,7 @@ export default {
   update: "アップデート",
   packages: "パッケージ",
   package_community: "コミュニティ",
+  package_plugins: "プラグイン",
   package_candidate: "DSM で確認",
   package_skipped: "スキップ済み",
   package_progress: "進行中",

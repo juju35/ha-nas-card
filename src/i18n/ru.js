@@ -55,6 +55,7 @@ export default {
   update: "Обновление",
   packages: "Пакеты",
   package_community: "Сообщество",
+  package_plugins: "Плагины",
   package_candidate: "Проверьте в DSM",
   package_skipped: "Пропущено",
   package_progress: "В процессе",

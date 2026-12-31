@@ -55,6 +55,7 @@ export default {
   update: "Aktualizácia",
   packages: "Balíky",
   package_community: "Komunita",
+  package_plugins: "Doplnky",
   package_candidate: "Overiť v DSM",
   package_skipped: "Preskočené",
   package_progress: "Prebieha",

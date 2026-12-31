@@ -80,7 +80,8 @@ export class NasEditorBase extends HTMLElement {
   }
 
   _schema() {
-    const synology = this._hass && discoverFor(this._hass, this._config).brand === "synology";
+    const shown = this._hass ? discoverFor(this._hass, this._config) : {};
+    const synology = shown.brand === "synology";
     const nasOptions = this._hass ? listNas(this._hass) : [];
     const tr = (k) => t(this._hass, this._config, k);
     return [
@@ -110,8 +111,8 @@ export class NasEditorBase extends HTMLElement {
         { name: "wake_mac", selector: { text: {} } },
         { name: "wake_broadcast", selector: { text: {} } },
       ] : []),
+      ...(synology || shown.packages?.length ? [{ name: "show_packages", selector: { boolean: {} } }] : []),
       ...(synology ? [
-        { name: "show_packages", selector: { boolean: {} } },
         { name: "community_packages_entity", selector: { entity: { filter: { domain: "sensor" } } } },
       ] : []),
       { name: "online_entity", selector: { entity: { filter: { domain: "binary_sensor" } } } },
