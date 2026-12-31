@@ -55,6 +55,7 @@ export default {
   update: "Atjauninājums",
   packages: "Pakotnes",
   package_community: "Kopiena",
+  package_plugins: "Spraudņi",
   package_candidate: "Pārbaudīt DSM",
   package_skipped: "Izlaists",
   package_progress: "Notiek",

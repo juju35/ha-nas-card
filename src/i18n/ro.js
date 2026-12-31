@@ -55,6 +55,7 @@ export default {
   update: "Actualizare",
   packages: "Pachete",
   package_community: "Comunitate",
+  package_plugins: "Pluginuri",
   package_candidate: "Verifică în DSM",
   package_skipped: "Omisă",
   package_progress: "În curs",

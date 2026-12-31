@@ -55,6 +55,7 @@ export default {
   update: "Mise à jour",
   packages: "Paquets",
   package_community: "Communauté",
+  package_plugins: "Plugins",
   package_candidate: "À vérifier dans DSM",
   package_skipped: "Version ignorée",
   package_progress: "En cours",

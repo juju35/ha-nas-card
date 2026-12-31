@@ -55,6 +55,7 @@ export default {
   update: "Opdatering",
   packages: "Pakker",
   package_community: "Fællesskab",
+  package_plugins: "Plugins",
   package_candidate: "Tjek i DSM",
   package_skipped: "Sprunget over",
   package_progress: "I gang",

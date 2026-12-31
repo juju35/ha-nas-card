@@ -298,6 +298,25 @@ export const unraid_agent = registryMock("unraid_management_agent", agentServer,
 ]);
 unraid_agent.devices.uma_docker = agentDocker;
 
+// The same server with the update entities of its plugins and Docker containers (made-up digests).
+export const unraidUpdates = structuredClone(unraid_agent);
+for (const [key, tk, title, installed, latest] of [
+  ["plugin_community_applications", "plugin", "community.applications", "2026.11.02", "2026.12.14"],
+  ["plugin_unassigned_devices", "plugin", "unassigned.devices", "2026.12.01", "2026.12.01"],
+  ["plugin_user_scripts", "plugin", "user.scripts", "2026.10.20", "2026.10.20"],
+  ["container_database_image", "container_image", "docker.io/library/postgres:17", "1f0c2ab7d9e4", "1f0c2ab7d9e4"],
+  ["container_dashboard_image", "container_image", "ghcr.io/example/dashboard:latest", "88b1e60c5a72", "c40d97ef1b36"],
+  ["container_proxy_image", "container_image", "docker.io/library/nginx:latest", "5d3e8f0a91bc", null],
+]) {
+  const id = `update.tower_${key}`;
+  unraidUpdates.entities[id] = { entity_id: id, platform: "unraid_management_agent", device_id: "uma_srv", translation_key: tk };
+  unraidUpdates.states[id] = {
+    entity_id: id,
+    state: !latest ? "unknown" : latest === installed ? "off" : "on",
+    attributes: { title, installed_version: installed, latest_version: latest, in_progress: false },
+  };
+}
+
 // One mock Home Assistant per brand, the shape scripts/screenshots.mjs mounts the cards with.
 export const mocks = {
   ugreen: { states },
@@ -307,4 +326,5 @@ export const mocks = {
   asustor,
   unraid,
   unraid_agent,
+  unraidUpdates,
 };

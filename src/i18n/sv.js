@@ -55,6 +55,7 @@ export default {
   update: "Uppdatering",
   packages: "Paket",
   package_community: "Gemenskap",
+  package_plugins: "Insticksprogram",
   package_candidate: "Kontrollera i DSM",
   package_skipped: "Överhoppad",
   package_progress: "Pågår",

@@ -55,6 +55,7 @@ export default {
   update: "Aktualizacja",
   packages: "Pakiety",
   package_community: "Społeczność",
+  package_plugins: "Wtyczki",
   package_candidate: "Sprawdź w DSM",
   package_skipped: "Pominięto",
   package_progress: "W toku",

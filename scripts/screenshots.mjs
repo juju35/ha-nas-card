@@ -125,6 +125,8 @@ const shots = [
   { file: "mini-card-asustor-dark", type: "nas-mini-card", theme: "dark", width: 380, config: {}, mock: "asustor" },
   { file: "card-unraid", type: "nas-card", theme: "light", width: 460, config: {}, mock: "unraid" },
   { file: "card-unraid-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "unraid" },
+  { file: "card-unraid-updates", type: "nas-card", theme: "light", width: 460, config: {}, mock: "unraidUpdates", info: true, packages: true },
+  { file: "card-unraid-updates-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "unraidUpdates", info: true, packages: true },
   { file: "mini-card-unraid", type: "nas-mini-card", theme: "light", width: 380, config: {}, mock: "unraid" },
   { file: "mini-card-unraid-dark", type: "nas-mini-card", theme: "dark", width: 380, config: {}, mock: "unraid" },
 ];

@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { mocks } from "../scripts/mock-states.mjs";
 import { load } from "./load.mjs";
 
-const { discover, packageRows, NasCard, NasMiniCard, NasCardEditor } = load("nas-card.js", [
-  "discover", "packageRows", "NasCard", "NasMiniCard", "NasCardEditor",
+const { discover, listNas, packageRows, NasCard, NasMiniCard, NasCardEditor } = load("nas-card.js", [
+  "discover", "listNas", "packageRows", "NasCard", "NasMiniCard", "NasCardEditor",
 ]);
 const id = "update.aaa";
 const os = "update.diskstation_dsm_update";
@@ -123,4 +123,65 @@ test("a package row is matched by its entity, and only the unfolded section foll
   change();
   assert.ok(card._signature().some((v, i) => v !== open[i]));
   assert.match(card._render(), new RegExp(`class="pkg-row" data-key="${id}" data-entity="${id}"`));
+});
+
+const unraidCard = (h) => {
+  const card = new NasCard();
+  card._config = {};
+  card._hass = { ...h, language: "en" };
+  card._infoOpen = card._packagesOpen = true;
+  return card;
+};
+
+test("Unraid Management Agent: plugins and containers are listed by source, a container without its digest", () => {
+  const h = structuredClone(mocks.unraidUpdates);
+  assert.equal(discover(h).scalars.update, "update.tower_unraid_os");
+  const html = unraidCard(h)._render();
+  assert.match(html, /Plugins · Docker \(6\)/);
+  assert.match(html, /community\.applications<small>Plugins · 2026\.11\.02 → 2026\.12\.14/);
+  assert.match(html, />dashboard<small>Docker<\/small>/);
+  assert.doesNotMatch(html, /c40d97ef1b36|DSM/);
+  // The plain agent, without them, has no such tile.
+  assert.doesNotMatch(unraidCard(structuredClone(mocks.unraid_agent))._render(), /data-action="packages"/);
+});
+
+test("a container on a device of its own stays with its server", () => {
+  const h = structuredClone(mocks.unraidUpdates);
+  const own = "update.dashboard_image";
+  h.devices.box = { id: "box", name: "dashboard", parent_device_id: "uma_docker" };
+  h.entities[own] = { entity_id: own, platform: "unraid_management_agent", device_id: "box", translation_key: "container_device_image" };
+  h.states[own] = { entity_id: own, state: "on", attributes: { title: "ghcr.io/example/dashboard:beta", friendly_name: "Beta", installed_version: "a", latest_version: "b" } };
+  assert.equal(listNas(h).length, 1);
+  assert.ok(discover(h).packages.includes(own));
+  assert.match(unraidCard(h)._render(), />Beta<small>Docker/, "same image twice: the entity's name");
+});
+
+test("Unraid over GraphQL: the containers alone, their marker not shown as a version", () => {
+  const h = structuredClone(mocks.unraid);
+  const own = "update.tower_container_app_update";
+  h.entities[own] = { entity_id: own, platform: "unraid", device_id: "unraid_srv", translation_key: "docker_container_update" };
+  h.states[own] = { entity_id: own, state: "on", attributes: { title: "app", installed_version: "latest", latest_version: "Update available" } };
+  const html = unraidCard(h)._render();
+  assert.match(html, /<\/svg>Docker \(1\)/);
+  assert.doesNotMatch(html, /latest|→/);
+  const editor = new NasCardEditor();
+  editor._config = {};
+  editor._hass = h;
+  const names = editor._schema().map((f) => f.name);
+  assert.ok(names.includes("show_packages") && !names.includes("community_packages_entity"));
+});
+
+test("openmediavault: its update flag is the update of the server", () => {
+  const flag = "binary_sensor.omv_system_update_available";
+  const host = { platform: "openmediavault", device_id: "sys" };
+  const h = {
+    language: "en",
+    devices: { sys: { id: "sys", name: "OMV System" } },
+    entities: { "sensor.omv_system_cpu_load": host, [flag]: host, "binary_sensor.omv_system_reboot_pending": host },
+    states: { [flag]: { entity_id: flag, state: "on", attributes: { device_class: "update" } } },
+  };
+  assert.equal(discover(h).scalars.update, flag);
+  assert.match(unraidCard(h)._render(), /chip upd clickable[^>]*data-entity="binary_sensor\.omv_system_update_available"/);
+  h.states[flag] = { ...h.states[flag], state: "off" };
+  assert.doesNotMatch(unraidCard(h)._render(), /chip upd/);
 });

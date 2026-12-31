@@ -66,6 +66,9 @@ export const UNRAID_SCALARS = {
   system_shutdown: "shutdown",
   unraid_os: "update",
 };
+// What an update entity beside the system's is about, by translation_key: the plugins (agent) and the Docker containers
+// (both integrations, on a device of their own with the agent's option) of Unraid.
+export const PACKAGE_KINDS = { plugin: "plugin", docker_container_update: "container", container_image: "container", container_device_image: "container" };
 // Unraid disks and network interfaces: the entities of one disk or interface are joined on its name.
 export const UNRAID_DISK_KEYS = { disk_usage: "usage", disk_temperature: "temperature", disk_health: "smart" };
 export const UNRAID_RATES = { network_interface_rx: "lan_down", network_interface_tx: "lan_up", network_rx: "lan_down", network_tx: "lan_up" };
@@ -138,8 +141,9 @@ export const platformDevices = (hass, platform) => {
 // integration's device and ends the chain.
 export const rootDevice = (hass, id, platform) => {
   let d = hass.devices?.[id];
-  for (let i = 0; d?.via_device_id && i < 4; i++) {
-    const p = hass.devices[d.via_device_id];
+  // A child device (an Unraid container) names its parent, not a device it goes through.
+  for (let i = 0; (d?.parent_device_id || d?.via_device_id) && i < 4; i++) {
+    const p = hass.devices[d.parent_device_id || d.via_device_id];
     if (!p || (platform && !platformDevices(hass, platform).has(p.id))) break;
     d = p;
   }
@@ -184,6 +188,13 @@ const omvKey = (id, e) => {
   if (suffix === "used") return "disk_used_percent";
   return suffix?.endsWith("_size") ? `disk_${suffix}` : suffix;
 };
+
+// The one update flag of the openmediavault integration ("Update available", on while the server has packages to
+// update): neither a list nor a version.
+const isOmvUpdate = (hass, id, e) =>
+  e.platform === "openmediavault" &&
+  id.startsWith("binary_sensor.") &&
+  (hass.states[id]?.attributes?.device_class === "update" || id.endsWith("_update_available"));
 
 // OMV disk devices can be siblings of the server. Only join them through an unambiguous entry.
 const omvRoots = (hass, byRoot) => {
@@ -318,7 +329,7 @@ export const discoverRegistry = (hass, brand, nasId) => {
       // Never let generic button heuristics override the registry action.
       if (id.startsWith("button.")) {
         if (tk === "shutdown" || tk === "reboot") set(nas.scalars, tk, id);
-      } else if (id.startsWith("update.")) {
+      } else if (id.startsWith("update.") || isOmvUpdate(hass, id, e)) {
         set(nas.scalars, "update", id);
       } else if (tk === "uptime") {
         const unit = unitOf(id);
@@ -333,6 +344,11 @@ export const discoverRegistry = (hass, brand, nasId) => {
     // the temperature device class): they are told by that class, or by their id when the state
     // is not loaded yet.
     const isTemp = brand === "synology" && !tk && id.startsWith("sensor.") && (hass.states[id]?.attributes?.device_class === "temperature" || TEMP_ID_RE.test(id));
+    // The container and plugin updates of Unraid (a container's own device included).
+    if (unraid && tk in PACKAGE_KINDS && id.startsWith("update.")) {
+      (nas.packages ??= []).push(id);
+      continue;
+    }
     if (unraid) {
       // Unraid: only the server device (the agent's Docker, VMs and controller devices hang under it).
       if (e.device_id !== rootId) continue;

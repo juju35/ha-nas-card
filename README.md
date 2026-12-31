@@ -75,13 +75,13 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | Integration | NAS | What the cards show |
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/ugreen.svg" alt="" width="16"> [UGREEN NAS](https://github.com/Tom-Bom-badil/home-assistant_ugreen-nas) (Marketplace) | UGREEN DXP and DH | Everything: CPU, RAM, temperatures, network, volumes, disks, **fans**, server status, UGOS version and update, reboot, link to UGOS |
-| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/synology.png" alt="" width="16"> [Synology DSM](https://www.home-assistant.io/integrations/synology_dsm/) (built in) | Synology | CPU, RAM, temperature, network, volumes, disks (status, SMART, bad sectors, remaining life), security status, DSM version and update, reboot, link to DSM; no fans |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/synology.png" alt="" width="16"> [Synology DSM](https://www.home-assistant.io/integrations/synology_dsm/) (built in) | Synology | CPU, RAM, temperature, network, volumes, disks (status, SMART, bad sectors, remaining life), security status, DSM version and update, package updates, reboot, link to DSM; no fans |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/qnap.png" alt="" width="16"> [QNAP](https://www.home-assistant.io/integrations/qnap/) (built in) | QNAP | CPU, RAM, temperature, network, volumes, drives, server status, QTS / QuTS hero firmware; no fans |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="" width="16"> [ASUSTOR](https://github.com/aubierr/ha-asustor) (SNMP, custom) | ASUSTOR | CPU, RAM, temperatures, fans, network, volumes (RAID level and status), disks (SMART), ADM version and update; no server status, no reboot |
-| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="" width="16"> [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) (custom) | OpenMediaVault servers | CPU, memory, uptime, network and filesystem usage |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="" width="16"> [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) (custom) | OpenMediaVault servers | CPU, memory, uptime, network, filesystem usage and whether updates are available |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="" width="16"> [Glances](https://www.home-assistant.io/integrations/glances/) (built in) | Any server running Glances: ZimaOS, CasaOS, a Linux box… | CPU, RAM, temperatures, fans, uptime, network, file systems (as volumes), drive temperatures; no model, no server status, no RAID state, no reboot |
-| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version; no fans, no reboot |
-| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS update, reboot and shutdown |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version, Docker container updates; no fans, no reboot |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS, plugin and Docker container updates, reboot and shutdown |
 
 Any other server can be mapped by hand with the [`entities` option](#manual-entities-entities). Several NAS are supported, and brands can be mixed. Some sensors of the Synology DSM, QNAP and ASUSTOR integrations are disabled by default, see [How it works](#how-it-works).
 
@@ -203,7 +203,7 @@ language: fr
 | `wake_mac` | both | Empty | Optional MAC address for matching an existing WOL/FRITZ!Box target or calling an already available `wake_on_lan.send_magic_packet` action; not required with an explicit target |
 | `wake_broadcast` | both | Empty | Optional broadcast address for Wake-on-LAN (otherwise 255.255.255.255) |
 | `wake_entity` | both | Automatic | Optional selected WOL target from the visual editor: a `button.*` (HA Wake on LAN, FRITZ!Box Tools, UGREEN) or legacy `switch.*` (Wake on LAN switch). Only invoked when the NAS is offline |
-| `show_packages` | both | `true` | Show Synology packages under Information (expanded view on mini) |
+| `show_packages` | both | `true` | Show the Synology packages, or the Unraid plugins and Docker containers, under Information (expanded view on mini) |
 | `community_packages_entity` | both | — | Optional community catalog sensor for Synology packages |
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
@@ -317,6 +317,10 @@ wake_mac: "02:AA:BB:CC:DD:EE"
 The same options work in `custom:nas-mini-card` (in its zoomed view).
 If wake-up is disabled or no usable target is found, the normal restart control remains
 unchanged while online and is disabled while offline.
+
+### Unraid plugins and containers
+
+Open **Information** and expand the tile after Unraid: the update entities of the plugins ([Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent)) and of the Docker containers (both Unraid integrations), the updates first. With the agent, the containers need its **container update checks** option, off by default. A container shows no version: the integrations only give a tag or an image digest. As for Synology below, `show_packages: false` hides the tile and the card never installs anything.
 
 ### Synology package updates
 
@@ -432,6 +436,12 @@ An Unraid server set up with the Unraid integration: the array, two data disks, 
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-unraid.png" alt="card unraid" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-unraid-dark.png" alt="card unraid dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-unraid.png" alt="mini card unraid" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-unraid-dark.png" alt="mini card unraid dark" width="400"> |
+
+The plugin and Docker container updates unfolded under the Information section (Unraid Management Agent):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-unraid-updates.png" alt="card unraid plugin and container updates" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-unraid-updates-dark.png" alt="card unraid plugin and container updates dark" width="400"> |
 
 Unraid runs on any hardware: the picture is a home-server tower with Unraid's orange strip; set `image` to a drawn model or a URL to show your own case.
 

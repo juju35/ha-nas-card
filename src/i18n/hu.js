@@ -55,6 +55,7 @@ export default {
   update: "Frissítés",
   packages: "Csomagok",
   package_community: "Közösség",
+  package_plugins: "Bővítmények",
   package_candidate: "Ellenőrzés a DSM-ben",
   package_skipped: "Kihagyva",
   package_progress: "Folyamatban",

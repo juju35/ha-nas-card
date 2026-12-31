@@ -1,12 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.33.0 - 2026-12-31
 
 ### Features
 - Synology DSM package updates appear separately from OS updates in Information, with an optional community catalog sensor.
+- Unraid: the updates of the plugins (Unraid Management Agent) and of the Docker containers (both integrations) are listed in Information.
+- OpenMediaVault: the card tells when updates are available, in the update chip and in Information.
 
 ### Fixes
 - Synology: the DSM tile and the update chip no longer show the version of a package whose update entity comes before DSM's.
+- Unraid Management Agent: with its option for container devices, a container is no longer taken for another NAS.
 
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
