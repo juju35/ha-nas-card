@@ -377,7 +377,9 @@ export class NasBase extends HTMLElement {
       clearInterval(this._histTimer);
       this._histTimer = setInterval(() => this._histTick(), HIST_REFRESH);
     }
-    // Back on the page after leaving it: rendered again in its default state.
+    // Back on the page after leaving it (or drawn before it was there, hence 0 px wide): rendered again in its default
+    // state, and its header measured.
+    this._html = "";
     this._update?.();
   }
 
@@ -773,8 +775,9 @@ export class NasBase extends HTMLElement {
     if (html !== this._html) {
       this._html = html;
       morph(this.shadowRoot, html);
+      // Only what is written again can move the pill (a new width and the web font have their own calls).
+      this._fitPill();
     }
-    this._fitPill();
   }
 
   // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the

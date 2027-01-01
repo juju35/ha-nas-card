@@ -83,3 +83,20 @@ test("SNMP Device: a switch, an access point and a UPS are no NAS; another integ
   assert.equal(discover(hass).brand, "synology");
   assert.equal(discover(hass, "box").brand, "snmp");
 });
+
+test("a reading that changes nothing shown does not measure the header again", () => {
+  const el = new NasCard();
+  el._config = {};
+  let fits = 0;
+  let html = "a";
+  Object.assign(el, { _hass: {}, _signature: () => [], _render: () => html, _fitPill: () => fits++, _html: "a", shadowRoot: {} });
+  el._update();
+  assert.equal(fits, 0);
+  html = "b";
+  try {
+    el._update();
+  } catch {
+    // No DOM here: the card was about to write
+  }
+  assert.equal(el._html, "b");
+});

@@ -5,6 +5,9 @@
 ### Features
 - **SNMP Device** ([ha-snmp-device](https://github.com/juju35/ha-snmp-device)): a NAS or a Linux server read over SNMP is found like the others, with its CPU, memory, temperatures, uptime, network and whether it answers. A Synology adds its system status, its DSM version and update, a Synology or a QNAP the temperature of the hottest disk, and each keeps the picture of its model. SNMP Device gives no volumes. Switches, access points and UPS are left out, and a NAS of another integration comes first.
 
+### Performance
+- The card measures its header again only when something shown has changed, not at every reading of a sensor.
+
 ## 1.37.0 - 2027-01-01
 
 ### Features

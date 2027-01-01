@@ -28,7 +28,7 @@ export const snmpMaker = (dev) => {
 /** Whether a device is a NAS, or a Linux server: not a switch, an access point, a UPS… */
 const isSnmpNas = (dev, entries) => {
   const names = entries.map(([id, e]) => snmpName(id, e).toLowerCase());
-  if (names.some((n) => /^(?:battery|poe) /.test(n)) || entries.filter(([, e]) => e.translation_key === "link" && /^port \d+$/i.test(e.name || "")).length > 4) return false;
+  if (names.some((n) => /^(?:battery|poe|printed) /.test(n)) || entries.filter(([, e]) => e.translation_key === "link" && /^port \d+$/i.test(e.name || "")).length > 4) return false;
   if (snmpMaker(dev) || names.includes("hottest disk")) return true;
   return SNMP_LINUX.test(dev?.model || "") && entries.some(([, e]) => e.translation_key === "cpu" || e.translation_key === "memory");
 };
