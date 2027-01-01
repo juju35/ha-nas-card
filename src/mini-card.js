@@ -212,6 +212,14 @@ export class NasMiniCard extends NasCard {
         `<span class="clickable raid ${r.rs.cls}" role="button" tabindex="0" data-key="raid" data-entity="${r.id}" title="${text}" aria-label="${text}"><span class="dot"></span>&nbsp;<span class="txt">${text}</span></span>`
       );
     }
+    // The UPS only when something is wrong: on its battery, to replace…
+    const ups = this._upsChip();
+    if (ups?.ids.status && (ups.cls === "crit" || ups.cls === "warn")) {
+      const text = `${esc(this._t("ups"))} · ${ups.text}`;
+      foot.push(
+        `<span class="clickable raid ${ups.cls}" role="button" tabindex="0" data-key="ups" data-entity="${esc(ups.ids.status)}" title="${text}" aria-label="${text}"><span class="dot"></span>&nbsp;<span class="txt">${text}</span></span>`
+      );
+    }
     if (c.show_network !== false && !netTiles && (sc.lan_down || sc.lan_up))
       // Each rate stays on one line; on a very narrow card, the upload rate goes under the download rate.
       foot.push(

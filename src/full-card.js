@@ -5,6 +5,7 @@ import { packageRows } from "./packages.js";
 import { ICONS } from "./core.js";
 import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
+import { upsOf, upsReadings } from "./ups.js";
 import { PACKAGE_KINDS } from "./entity-discovery-2.js";
 import { DEVICE_ID_RE, UNRAID_SIZE_ATTRS, discover, discoverFor, nasValue, volumeUsage } from "./entity-discovery-2.js";
 import { BANNER_STYLE, BASE_STYLE, HIST_REFRESH, HIST_WAIT, HIST_WINDOW, NasBase, histPoints, inDialog, spark, watchOutside } from "./shared-styles.js";
@@ -62,6 +63,11 @@ export const FULL_STYLE = `
   .vol .row .grow { min-width: min(64px, 30%); }
   .vol .bar { margin: 4px 0 0; grid-column: 1 / -1; grid-row: 2; }
   .vol .detail { font-size: 11px; color: var(--secondary-text-color); display: flex; justify-content: flex-end; grid-column: 2; grid-row: 1; gap: 8px; }
+  /* The UPS: its state at the end of the title, its battery, load and runtime under it. */
+  .section-title .chip { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 12px; min-width: 0; }
+  .upst { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; }
+  .upst > span { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 10px; min-width: 0; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+  .upst .k { font-size: 11px; color: var(--secondary-text-color); } .upst .v { font-size: 14px; font-weight: 500; } .upst .p { font-size: 11px; color: var(--secondary-text-color); }
   .disks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
   .disk { padding: 6px 8px; border-radius: 10px; background: var(--secondary-background-color, rgba(127,127,127,.08)); min-width: 0; }
   .disk .top { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
@@ -206,6 +212,7 @@ export class NasCard extends NasBase {
     if (sys) parts.push(this._system(nas, hist));
     else if (c.show_info !== false) parts.push(this._infoAlone(nas));
     if (net) parts.push(this._network(nas, hist));
+    parts.push(this._ups());
     if (c.show_volumes !== false) parts.push(this._volumes(nas));
     if (c.show_disks !== false) parts.push(this._disks(nas));
     if (c.show_fans !== false) parts.push(this._fans(nas));
@@ -504,6 +511,35 @@ export class NasCard extends NasBase {
     const text = esc(this._raidText(rs));
     const title = esc(level ? `${level} · ${this._raidText(rs)}` : this._raidText(rs));
     return `<span class="chip raid clickable ${rs.cls}" role="button" tabindex="0" data-entity="${id}" title="${title}" aria-label="${title}"><span class="dot"></span><span class="txt">${text}</span></span>`;
+  }
+
+  // The UPS's state as a chip, opening it: "On battery · 3 min". Null without an UPS.
+  _upsChip() {
+    const ids = upsOf(this._hass, this._config);
+    if (!ids) return null;
+    const r = upsReadings(this._hass, ids, durationSeconds);
+    const st = this._s(ids.status);
+    const told = r.state ? this._t(r.state[0]) : !st || NO_VALUE.has(st.state) ? this._t("unavailable") : st.state;
+    const text = esc(r.since === null || r.since < 60 ? told : `${told} · ${fmtUptime(r.since, this._hass, this._config)}`);
+    return { ...r, text, cls: r.state?.[1] ?? "na" };
+  }
+
+  _ups() {
+    const r = this._upsChip();
+    if (!r) return "";
+    const { ids } = r;
+    const loc = this._loc();
+    const tile = (key, id, value, more = "") =>
+      value === null ? "" : `<span class="clickable" role="button" tabindex="0" data-entity="${esc(id)}"><span class="k">${esc(this._t(key))}</span><span class="v">${esc(value)}</span>${more ? `<span class="p">${esc(more)}</span>` : ""}</span>`;
+    const pct = (v) => (v === null ? null : `${v.toLocaleString(loc, { maximumFractionDigits: 0 })}%`);
+    const watts = r.power === null ? "" : `${Math.round(r.power).toLocaleString(loc)} W`;
+    const tiles = [
+      tile("ups_battery", ids.charge, pct(r.charge)),
+      tile("ups_load", r.load === null ? ids.power : ids.load, pct(r.load) ?? (watts || null), r.load === null ? "" : watts),
+      tile("ups_runtime", ids.runtime, r.runtime === null ? null : fmtUptime(r.runtime, this._hass, this._config)),
+    ].join("");
+    const chip = `<span class="chip ${r.cls}${ids.status ? " clickable" : ""}"${ids.status ? ` role="button" tabindex="0" data-entity="${esc(ids.status)}"` : ""} title="${r.text}"><span class="dot"></span><span class="txt">${r.text}</span></span>`;
+    return `<div data-key="ups"><div class="section-title">${svgIcon(ICONS.ups)}${esc(this._t("ups"))}${ids.status ? chip : ""}</div>${tiles ? `<div class="upst">${tiles}</div>` : ""}</div>`;
   }
 
   _volumes(nas) {

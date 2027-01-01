@@ -115,6 +115,8 @@ export class NasEditorBase extends HTMLElement {
       ...(synology ? [
         { name: "community_packages_entity", selector: { entity: { filter: { domain: "sensor" } } } },
       ] : []),
+      // The UPS by its device; one written by an entity or role by role stays in the YAML.
+      ...(!this._config?.ups || (typeof this._config.ups === "string" && !this._config.ups.includes(".")) ? [{ name: "ups", selector: { device: { filter: { integration: "nut" } } } }] : []),
       { name: "online_entity", selector: { entity: { filter: { domain: "binary_sensor" } } } },
       {
         type: "grid",
