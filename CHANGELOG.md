@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.34.0 - 2027-01-01
 
 ### Features
 - `ups`: the UPS that powers the NAS, read from the Network UPS Tools (NUT) integration: state, battery, load, runtime. The mini card names it only when something is wrong.
