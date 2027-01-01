@@ -96,6 +96,7 @@ export default {
   show_network: "Rādīt tīklu",
   show_volumes: "Rādīt sējumus",
   show_disks: "Rādīt diskus",
+  collapse_disks: "Sākumā sakļaut disku sarakstu",
   show_fans: "Rādīt ventilatorus",
   show_info: "Rādīt informāciju (adrese, stāvoklis, darbības laiks, sistēma)",
   show_history: "Rādīt 24 h vēsturi",

@@ -96,6 +96,7 @@ export default {
   show_network: "Zobraziť sieť",
   show_volumes: "Zobraziť zväzky",
   show_disks: "Zobraziť disky",
+  collapse_disks: "Na začiatku zbaliť disky",
   show_fans: "Zobraziť ventilátory",
   show_info: "Zobraziť informácie (adresa, stav, doba prevádzky, systém)",
   show_history: "Zobraziť 24 h históriu",

@@ -250,8 +250,8 @@ test("the mini card zoom button switches to the full card content and back", asy
   // Everything the full card shows: gauges, network, volumes, disks and fans, then the button at the far right.
   for (const cls of ["gauges", "net", "vol clickable", "disks", "fans"]) assert.match(el.html, new RegExp(`class="${cls}`));
   assert.doesNotMatch(el.html, /class="metric/);
-  // The illustration's SVG ids carry each card's own suffix: compared without it.
-  const noUid = (h) => h.replace(/(id="|url\(#)([\w-]+?)-\d+(?=[")])/g, "$1$2");
+  // SVG ids, disk panels and their references use per-card suffixes.
+  const noUid = (h) => h.replace(/(id="|aria-controls="|url\(#)([\w-]+?)-\d+(?=[")])/g, "$1$2");
   assert.equal(noUid(el.html.replace(/<button class="zoom"[\s\S]*?<\/button>/, "")), noUid(full._render()));
   assert.match(el.html, /<button class="zoom" title="Back to the compact view">/);
   assert.equal(el.getCardSize(), full.getCardSize());

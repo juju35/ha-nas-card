@@ -96,6 +96,7 @@ export default {
   show_network: "Pokaż sieć",
   show_volumes: "Pokaż woluminy",
   show_disks: "Pokaż dyski",
+  collapse_disks: "Początkowo zwiń listę dysków",
   show_fans: "Pokaż wentylatory",
   show_info: "Pokaż informacje (adres, kondycja, czas pracy, system)",
   show_history: "Pokaż historię z 24 h",
