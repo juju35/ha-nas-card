@@ -493,7 +493,13 @@ export class NasBase extends HTMLElement {
   // An explicit (existing) sensor wins, otherwise a matching Ping sensor is auto-discovered.
   _pingEntity(nas) {
     const requested = this._config.online_entity;
-    if (requested && this._s(requested)) return requested;
+    const sensor = this._s(requested);
+    const entry = this._hass?.entities?.[requested];
+    // Tailscale's control connection can drop while the NAS still answers on the LAN.
+    // Some frontend registries omit translation_key. Never guess from a translated name.
+    const control = entry?.platform === "tailscale" && (entry.translation_key === "connected_to_control"
+      || (!entry.translation_key && sensor?.attributes?.device_class === "connectivity"));
+    if (sensor && !control) return requested;
     return this._autoPing(nas);
   }
 
@@ -538,7 +544,7 @@ export class NasBase extends HTMLElement {
     const nas = discoverFor(this._hass, this._config);
     const offline = this._powerState(nas) === "offline";
     const wake = kind === "reboot" && offline && this._hasWake(nas);
-    if (kind === "reboot" && offline && !wake) return;
+    if (offline && !wake) return;
     const action = wake ? "wake" : kind;
     const id = nas.scalars[kind];
     if (!wake && (!id || this._s(id)?.state === "unavailable")) return;
@@ -548,7 +554,13 @@ export class NasBase extends HTMLElement {
       title: this._t(action),
       body: this._t(`${action}_confirm`),
       ok: this._t(`${action}_btn`),
-      onOk: () => (wake ? this._wake(nas) : this._press(id)),
+      onOk: () => {
+        // Do not execute a stale confirmation or turn a wake request into a reboot.
+        const current = discoverFor(this._hass, this._config);
+        if (current.nasId !== nas.nasId || (this._powerState(current) === "offline") !== offline) return;
+        if (wake) return this._wake(current);
+        if (current.scalars[kind] === id && this._s(id) && this._s(id).state !== "unavailable") this._press(id);
+      },
     };
     window.addEventListener("keydown", this._onKey);
     this._update();

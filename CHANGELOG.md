@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.35.0 - 2027-01-01
+
+### Features
+- **Disks** folds under its title, with the number of drives; a drive too warm or in poor health is still told there. `collapse_disks: true` starts folded (#142).
+
+### Fixes
+- Power buttons: Tailscale's *Connected to control* sensor no longer tells whether the NAS is on. It drops while the NAS still answers on the local network, which offered *Wake* and disabled *Shut down* (#141).
+- A confirmation left open does nothing if the NAS was turned on or off meanwhile, and *Shut down* is never sent to a NAS that is off (#141).
+
 ## 1.34.0 - 2027-01-01
 
 ### Features

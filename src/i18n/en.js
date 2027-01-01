@@ -97,6 +97,7 @@ export default {
   show_network: "Show network",
   show_volumes: "Show volumes",
   show_disks: "Show disks",
+  collapse_disks: "Start with disks collapsed",
   show_fans: "Show fans",
   show_info: "Show information (address, health, uptime, OS)",
   show_history: "Show 24 h history",

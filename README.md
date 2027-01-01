@@ -213,7 +213,8 @@ language: fr
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
 | `ups` | both | None | The [UPS](#ups-ups) that powers the NAS: its device or one of its entities in the [NUT](https://www.home-assistant.io/integrations/nut/) integration |
-| `show_disks` | both | `true` | Disks details |
+| `show_disks` | both | `true` | The disks, which fold under their title |
+| `collapse_disks` | both | `false` | Start with the disks folded. The title keeps the number of drives and tells those too warm or in poor health. In the mini card, its expanded view |
 | `show_fans` | both | `true` | Fans speed |
 | `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line (on a line of its own with `show_system: false`); `false` puts the uptime back on that line. The address comes from `url`, else from Home Assistant (UGREEN, Synology), else from the NAS's Ping sensor (`online_entity` or the one found automatically: QNAP, ASUSTOR) |
 | `show_storage` | mini | `true` | Overall storage usage bar |
@@ -301,6 +302,12 @@ otherwise the card searches for an existing Ping (ICMP) binary sensor matching t
 hostname or IP address. If no matching Ping sensor is available, NAS telemetry is used.
 An unavailable NAS integration can be mistaken for a powered-off NAS; a Ping sensor improves
 reliability.
+
+The Tailscale **Connected to control** sensor tracks the connection to Tailscale's
+control service. The NAS can still be reachable on the LAN when it is off. When
+Home Assistant identifies this sensor in the registry, the card ignores it as an
+`online_entity` and uses the same Ping and telemetry fallback as above. Choose a
+local Ping sensor for an explicit override. Wake targets and packet delivery are unchanged.
 
 Example, choosing a target already provided by the Home Assistant Wake on LAN integration:
 ```yaml

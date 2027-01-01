@@ -116,6 +116,7 @@ export class NasMiniCard extends NasCard {
     if (!zoomed) {
       this._infoOpen = false;
       this._packagesOpen = false;
+      this._disksOpen = undefined;
     }
     // The reboot button is only on the zoomed view: folding drops its popup.
     if (!zoomed && this._dialog) {

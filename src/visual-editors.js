@@ -126,7 +126,9 @@ export class NasEditorBase extends HTMLElement {
           { name: "show_title", selector: { boolean: {} } },
           { name: "show_subtitle", selector: { boolean: {} } },
           { name: "show_image", selector: { boolean: {} } },
-          ...this.constructor.toggles.map((name) => ({ name, selector: { boolean: {} } })),
+          ...this.constructor.toggles.flatMap((name) =>
+            (name === "show_disks" ? [name, "collapse_disks"] : [name]).map((key) => ({ name: key, selector: { boolean: {} } }))
+          ),
         ],
       },
       ...(this._config?.illustration === false
@@ -249,6 +251,7 @@ export class NasEditorBase extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
+        if (config.collapse_disks === false) delete config.collapse_disks;
         const sentEntities = "entities" in config;
         for (const [k, v] of Object.entries(config)) {
           // Keep the YAML minimal: drop empty values and toggles left at their default (true).
@@ -272,7 +275,7 @@ export class NasEditorBase extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    const data = { ...this._config };
+    const data = { collapse_disks: false, ...this._config };
     if (data.show_wake === undefined) data.show_wake = Boolean(data.wake_mac || data.wake_entity);
     for (const name of this._toggles()) if (data[name] === undefined) data[name] = true;
     if (this._entitiesEditable()) data.entities = this._config.entities || {};

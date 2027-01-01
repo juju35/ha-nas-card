@@ -96,6 +96,7 @@ export default {
   show_network: "Visa nätverk",
   show_volumes: "Visa volymer",
   show_disks: "Visa diskar",
+  collapse_disks: "Starta med disklistan hopfälld",
   show_fans: "Visa fläktar",
   show_info: "Visa information (adress, hälsa, drifttid, system)",
   show_history: "Visa 24 h-historik",

@@ -96,6 +96,7 @@ export default {
   show_network: "Afișează rețeaua",
   show_volumes: "Afișează volumele",
   show_disks: "Afișează discurile",
+  collapse_disks: "Restrânge inițial lista discurilor",
   show_fans: "Afișează ventilatoarele",
   show_info: "Afișează informațiile (adresă, sănătate, timp de funcționare, sistem)",
   show_history: "Afișează istoricul pe 24 h",

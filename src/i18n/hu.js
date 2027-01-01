@@ -96,6 +96,7 @@ export default {
   show_network: "Hálózat megjelenítése",
   show_volumes: "Kötetek megjelenítése",
   show_disks: "Lemezek megjelenítése",
+  collapse_disks: "Lemezek összecsukása induláskor",
   show_fans: "Ventilátorok megjelenítése",
   show_info: "Információk megjelenítése (cím, állapot, üzemidő, rendszer)",
   show_history: "24 órás előzmények megjelenítése",

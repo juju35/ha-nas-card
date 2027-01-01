@@ -96,6 +96,7 @@ export default {
   show_network: "Prikaži omrežje",
   show_volumes: "Prikaži nosilce",
   show_disks: "Prikaži diske",
+  collapse_disks: "Na začetku strni seznam diskov",
   show_fans: "Prikaži ventilatorje",
   show_info: "Prikaži informacije (naslov, stanje, čas delovanja, sistem)",
   show_history: "Prikaži 24-urno zgodovino",
