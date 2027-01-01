@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Power buttons: Tailscale's *Connected to control* sensor no longer tells whether the NAS is on. It drops while the NAS still answers on the local network, which offered *Wake* and disabled *Shut down* (#141).
+- A confirmation left open does nothing if the NAS was turned on or off meanwhile, and *Shut down* is never sent to a NAS that is off (#141).
+
 ## 1.34.0 - 2027-01-01
 
 ### Features

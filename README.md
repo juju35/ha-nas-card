@@ -302,6 +302,12 @@ hostname or IP address. If no matching Ping sensor is available, NAS telemetry i
 An unavailable NAS integration can be mistaken for a powered-off NAS; a Ping sensor improves
 reliability.
 
+The Tailscale **Connected to control** sensor tracks the connection to Tailscale's
+control service. The NAS can still be reachable on the LAN when it is off. When
+Home Assistant identifies this sensor in the registry, the card ignores it as an
+`online_entity` and uses the same Ping and telemetry fallback as above. Choose a
+local Ping sensor for an explicit override. Wake targets and packet delivery are unchanged.
+
 Example, choosing a target already provided by the Home Assistant Wake on LAN integration:
 ```yaml
 type: custom:nas-card
