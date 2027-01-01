@@ -83,6 +83,7 @@ export default {
   nas: "NAS（UGREEN、Synology DSM、OpenMediaVault、Glances、QNAP、ASUSTOR のデバイス）",
   title: "タイトル（任意、既定は NAS の名前）",
   show_image: "NAS の画像を表示",
+  animations: "アニメーション",
   illustration: "アニメーションのイラスト",
   illustration_theme: "イラストのテーマ",
   theme_auto: "自動：ダークテーマでは夜、ライトテーマでは昼",

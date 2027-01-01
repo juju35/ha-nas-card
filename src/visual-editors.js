@@ -56,7 +56,7 @@ export class NasEditorBase extends HTMLElement {
 
   // Boolean options, all on by default.
   _toggles() {
-    return ["illustration", "show_title", "show_subtitle", "show_image", "show_packages", ...this.constructor.toggles];
+    return ["illustration", "animations", "show_title", "show_subtitle", "show_image", "show_packages", ...this.constructor.toggles];
   }
 
   _wakeTargetOptions() {
@@ -123,6 +123,7 @@ export class NasEditorBase extends HTMLElement {
         name: "",
         schema: [
           { name: "illustration", selector: { boolean: {} } },
+          { name: "animations", selector: { boolean: {} } },
           { name: "show_title", selector: { boolean: {} } },
           { name: "show_subtitle", selector: { boolean: {} } },
           { name: "show_image", selector: { boolean: {} } },
