@@ -7,6 +7,9 @@ import { num } from "./helpers.js";
 export const UPS_ROLES = { ups_status: "status", battery_charge: "charge", ups_load: "load", battery_runtime: "runtime", ups_realpower: "power" };
 export const UPS_KEYS = Object.values(UPS_ROLES);
 
+// What was found for a device, kept while Home Assistant gives the same registry: it is read at each change of state.
+let _upsFound = { entities: null, device: null, ids: null };
+
 /** The entities of the UPS: `ups` is its device, one of its entities, or a mapping of the roles by hand. Null without
  *  the option or when nothing is found. */
 export const upsOf = (hass, config) => {
@@ -19,12 +22,14 @@ export const upsOf = (hass, config) => {
   const id = String(ups);
   const device = id.includes(".") ? hass.entities?.[id]?.device_id : id;
   if (!device) return null;
+  if (_upsFound.entities === hass.entities && _upsFound.device === device) return _upsFound.ids;
   const ids = {};
   for (const [entity, e] of Object.entries(hass.entities || {})) {
     const role = e?.device_id === device && e.platform === "nut" ? UPS_ROLES[e.translation_key] : null;
     if (role && !ids[role]) ids[role] = entity;
   }
-  return Object.keys(ids).length ? ids : null;
+  _upsFound = { entities: hass.entities, device, ids: Object.keys(ids).length ? ids : null };
+  return _upsFound.ids;
 };
 
 /** What the status says, the most serious first: [text key, colour]. The sensor gives NUT's words ("OL CHRG",
@@ -41,7 +46,8 @@ export const upsState = (st) => {
   return null;
 };
 
-/** The readings of the UPS: its state, and since when it runs on its battery (seconds). */
+/** The readings of the UPS: its state, and since when it runs on its battery (seconds). A low battery has no duration:
+ *  its state changed when it got low, not when the power went. */
 export const upsReadings = (hass, ids, seconds, now = Date.now()) => {
   const s = (role) => (ids[role] ? hass.states[ids[role]] : undefined);
   const st = s("status");
@@ -50,7 +56,7 @@ export const upsReadings = (hass, ids, seconds, now = Date.now()) => {
   return {
     ids,
     state,
-    since: state?.[1] === "crit" && Number.isFinite(changed) ? Math.max(0, (now - changed) / 1000) : null,
+    since: state?.[0] === "ups_on_battery" && Number.isFinite(changed) ? Math.max(0, (now - changed) / 1000) : null,
     charge: num(s("charge")),
     load: num(s("load")),
     runtime: seconds(s("runtime")),

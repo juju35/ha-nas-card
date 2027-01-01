@@ -741,7 +741,7 @@ export class NasBase extends HTMLElement {
     if (ups) {
       walk(ups);
       // How long it has run on its battery
-      if (upsState(h.states[ups.status])?.[1] === "crit") sig.push(Math.floor(Date.now() / 60000));
+      if (upsState(h.states[ups.status])?.[0] === "ups_on_battery") sig.push(Math.floor(Date.now() / 60000));
     }
     return sig;
   }

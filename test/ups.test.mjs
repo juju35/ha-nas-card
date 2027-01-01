@@ -84,3 +84,19 @@ test("the editor picks the device, and leaves what is written by hand", () => {
   assert.ok(names().includes("ups") && names("ups").includes("ups"));
   assert.ok(!names("sensor.ups_ups_load").includes("ups") && !names({ charge: "sensor.x" }).includes("ups"));
 });
+
+test("the registry is read once for a device, and again when Home Assistant gives another one", () => {
+  const h = home();
+  let reads = 0;
+  const counted = (e) => new Proxy(e, { ownKeys: (o) => (reads++, Reflect.ownKeys(o)) });
+  h.entities = counted(h.entities);
+  const first = upsOf(h, { ups: "ups" });
+  assert.equal(upsOf({ ...h }, { ups: "ups" }), first);
+  assert.equal(reads, 1);
+  assert.equal(upsOf({ ...h, entities: {} }, { ups: "ups" }), null);
+});
+
+test("a low battery has no duration: the time the power went is not known any more", () => {
+  const out = html(NasCard, home({ ups_status: "OB DISCHRG LB" }), { ups: "ups" });
+  assert.match(out, /data-key="ups"[\s\S]*chip crit[^>]*title="[^"·]*"/);
+});
