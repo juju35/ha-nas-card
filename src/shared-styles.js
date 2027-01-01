@@ -741,6 +741,10 @@ export class NasBase extends HTMLElement {
       const feed = this._config.community_packages_entity;
       if (feed) sig.push(h.states[feed], Math.floor(Date.now() / 60000));
     }
+    const arc = this._config.arc;
+    if (this._infoOpen && nas.brand === "synology" && arc?.entity) {
+      sig.push(h.states[arc.entity], h.states[arc.control], Math.floor(Date.now() / 60000));
+    }
     const ping = this._pingEntity(nas);
     if (ping) sig.push(h.states[ping]);
     const wol = this._wakeTarget(nas);

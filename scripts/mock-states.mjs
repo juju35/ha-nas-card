@@ -155,6 +155,13 @@ for (const [key, state, unit] of [["ups_status", "OB DISCHRG"], ["battery_charge
   synologyUps.states[id] = { entity_id: id, state, last_changed: new Date(Date.now() - 200000).toISOString(), attributes: { friendly_name: `UPS ${key}`, ...(unit ? { unit_of_measurement: unit } : {}) } };
 }
 
+export const synologyArc = structuredClone(synology);
+synologyArc.states["sensor.diskstation_arc"] = {
+  entity_id: "sensor.diskstation_arc",
+  state: "5.0.22",
+  attributes: { latest_version: "5.0.23", package_installed: "5.1.71-0", package_latest: "5.1.71-0", observed_at: new Date().toISOString() },
+};
+
 export const synologyPackages = structuredClone(synology);
 for (const [key, title, installed, latest, state, skipped] of [
   ["active_backup", "Active Backup for Business", "3.1.0-24948", "3.1.0-24969", "on"],
@@ -330,6 +337,7 @@ for (const [key, tk, title, installed, latest] of [
 export const mocks = {
   ugreen: { states },
   synology,
+  synologyArc,
   synologyPackages,
   synologyUps,
   qnap,

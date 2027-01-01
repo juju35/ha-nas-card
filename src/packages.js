@@ -8,7 +8,7 @@ const dsmVersion = /^\d+(?:\.\d+){1,3}$/;
 
 // Compare decimal components, including the build after a dash. Do not rank
 // pre-releases, arbitrary text, or versions with a different build convention.
-const comparePackage = (a, b) => {
+export const comparePackage = (a, b) => {
   const x = a.split(/[.-]/);
   const y = b.split(/[.-]/);
   for (let i = 0; i < Math.max(x.length, y.length); i++) {

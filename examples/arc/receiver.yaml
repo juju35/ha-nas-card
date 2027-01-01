@@ -1,0 +1,32 @@
+# Merge under the existing template key. Give each NAS its own webhook and sensor.
+template:
+  - triggers:
+      - trigger: webhook
+        webhook_id: !secret demo_arc_webhook
+        allowed_methods: [POST]
+        local_only: true
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set data = trigger.json | default(none) %}
+          {% set ok = namespace(valid=data is mapping) %}
+          {% if data is mapping %}
+            {% for key in ['installed', 'latest', 'package_installed', 'package_latest'] %}
+              {% set v = data.get(key) %}
+              {% if v is not string or v | length > 40 or
+                    (v and not (v | regex_match('^v?[0-9]{1,8}[.][0-9]{1,8}[.][0-9]{1,8}(-[0-9]{1,8})?$'))) %}
+                {% set ok.valid = false %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {{ ok.valid }}
+    sensor:
+      - name: Demo Arc
+        unique_id: demo_arc_versions
+        default_entity_id: sensor.demo_arc
+        state: "{{ trigger.json.installed or 'unknown' }}"
+        attributes:
+          latest_version: "{{ trigger.json.latest or none }}"
+          package_installed: "{{ trigger.json.package_installed or none }}"
+          package_latest: "{{ trigger.json.package_latest or none }}"
+          observed_at: "{{ now().isoformat() }}"

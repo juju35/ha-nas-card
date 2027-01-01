@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.36.0 - 2027-01-01
+
+### Features
+- `arc`: for a Synology DSM NAS started by [Arc](https://github.com/AuxXxilium/arc), the **Information** section tells whether Arc Loader and Arc Control are up to date, with a link to their release notes (#141). YAML only, off until set.
+
 ## 1.35.0 - 2027-01-01
 
 ### Features
