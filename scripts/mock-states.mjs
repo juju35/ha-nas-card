@@ -256,6 +256,21 @@ export const asustor = registryMock("asustor", asusDevices.asus_nas, "asustor-na
 ]);
 for (const d of Object.values(asusDevices)) asustor.devices[d.id] = d;
 
+// SNMP Device (juju35/ha-snmp-device): a Synology read over SNMP, without its volumes.
+export const snmp = registryMock("snmp_device", { id: "snmp_nas", name: "rack-nas", manufacturer: "Synology", model: "DS923+", sw_version: "DSM 7.2-72806" }, "rack-nas", [
+  ["binary_sensor.rack_nas_online", "online", "on", { name: "Online", device_class: "connectivity" }],
+  ["sensor.rack_nas_last_restart", "last_restart", BOOT, { name: "Last restart", device_class: "timestamp" }],
+  ["sensor.rack_nas_cpu_usage", "cpu", "9", { name: "CPU usage", unit_of_measurement: "%" }],
+  ["sensor.rack_nas_memory_usage", "memory", "37.5", { name: "Memory usage", unit_of_measurement: "%" }],
+  ["sensor.rack_nas_temperature", null, "40", { name: "Temperature", unit_of_measurement: "°C", device_class: "temperature" }],
+  ["sensor.rack_nas_hottest_disk", null, "38", { name: "Hottest disk", unit_of_measurement: "°C", device_class: "temperature" }],
+  ["sensor.rack_nas_system_status", null, "normal", { name: "System status" }],
+  ["sensor.rack_nas_dsm_update", null, "available", { name: "DSM update" }],
+  ["sensor.rack_nas_eth0_receive_rate", "received_rate", "18400", { name: "eth0 receive rate", unit_of_measurement: "kB/s", device_class: "data_rate" }],
+  ["sensor.rack_nas_eth0_send_rate", "sent_rate", "2150", { name: "eth0 send rate", unit_of_measurement: "kB/s", device_class: "data_rate" }],
+]);
+for (const [id, e] of Object.entries(snmp.entities)) e.name = snmp.states[id].attributes.friendly_name.replace("rack-nas ", "");
+
 // Unraid (GraphQL API integration, domain unraid): everything on the server device; the disks and network interfaces
 // are told apart in the entity names, the array and disk sizes are attributes of their usage sensors.
 const unraidServer = { id: "unraid_srv", name: "tower", manufacturer: "Lime Technology", model: "Unraid Server", sw_version: "7.2.0", via_device_id: null };
@@ -342,6 +357,7 @@ export const mocks = {
   synologyUps,
   qnap,
   asustor,
+  snmp,
   unraid,
   unraid_agent,
   unraidUpdates,

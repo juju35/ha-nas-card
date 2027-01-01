@@ -21,6 +21,7 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/qnap.png" alt="QNAP" width="64">&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="ASUSTOR" width="64">&nbsp;&nbsp;
   <a href="https://www.openmediavault.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="OpenMediaVault" width="64"></a>&nbsp;&nbsp;
+  <a href="https://github.com/juju35/ha-snmp-device"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/snmp_device.svg" alt="SNMP Device" width="64"></a>&nbsp;&nbsp;
   <a href="https://nicolargo.github.io/glances/"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="Glances" width="64"></a>&nbsp;&nbsp;
   <a href="https://unraid.net"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="Unraid" width="64"></a>&nbsp;&nbsp;
   <a href="https://networkupstools.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/nut.svg" alt="Network UPS Tools (NUT)" width="64"></a>&nbsp;&nbsp;
@@ -85,6 +86,7 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="" width="16"> [ASUSTOR](https://github.com/aubierr/ha-asustor) (SNMP, custom) | ASUSTOR | CPU, RAM, temperatures, fans, network, volumes (RAID level and status), disks (SMART), ADM version and update; no server status, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="" width="16"> [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) (custom) | OpenMediaVault servers | CPU, memory, uptime, network, filesystem usage and whether updates are available |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="" width="16"> [Glances](https://www.home-assistant.io/integrations/glances/) (built in) | Any server running Glances: ZimaOS, CasaOS, a Linux box… | CPU, RAM, temperatures, fans, uptime, network, file systems (as volumes), drive temperatures; no model, no server status, no RAID state, no reboot |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/snmp_device.svg" alt="" width="16"> [SNMP Device](https://github.com/juju35/ha-snmp-device) (custom) | Any NAS or Linux server that answers SNMP: Synology, QNAP, UGREEN, a Debian box… | CPU, RAM, temperatures, uptime, network, whether it answers; on Synology the system status, the DSM version and whether an update is available; on Synology and QNAP the temperature of the hottest disk; on QNAP a fan; no volumes, no RAID state, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version, Docker container updates; no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS, plugin and Docker container updates, reboot and shutdown |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/nut.svg" alt="" width="16"> [Network UPS Tools (NUT)](https://www.home-assistant.io/integrations/nut/) (built in) | The UPS that powers the NAS | Its state, battery, load and runtime, with the [`ups` option](#ups-ups) |
@@ -100,6 +102,7 @@ Home Assistant 2024.8 or later, and at least one of:
 - the [QNAP integration](https://www.home-assistant.io/integrations/qnap/) (included in Home Assistant)
 - the [ASUSTOR integration](https://github.com/aubierr/ha-asustor) (custom integration, reads the NAS over SNMP: enable SNMP in ADM under **Services → SNMP** first)
 - the [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) integration
+- the [SNMP Device integration](https://github.com/juju35/ha-snmp-device) (custom integration: enable SNMP on the NAS first), or
 - the [Glances integration](https://www.home-assistant.io/integrations/glances/) (included in Home Assistant, with Glances running in web server mode on the server), or
 - the [Unraid integration](https://github.com/ruaan-deysel/ha-unraid) (custom integration, Unraid 7.2+ API key) or the [Unraid Management Agent integration](https://github.com/ruaan-deysel/ha-unraid-management-agent) (custom integration, with the Unraid Management Agent plugin on the server)
 
@@ -493,6 +496,15 @@ Drawn ASUSTOR models, all the 83 of the manufacturer's resource page, one drawin
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/models-asustor.svg" alt="ASUSTOR NAS pictures" width="760"></p>
 
+### <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/snmp_device.svg" alt="" width="24"> SNMP Device
+
+A DS923+ read over SNMP:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-snmp.png" alt="card snmp" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-snmp-dark.png" alt="card snmp dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-snmp.png" alt="mini card snmp" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-snmp-dark.png" alt="mini card snmp dark" width="400"> |
+
 ### <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="24"> Unraid
 
 An Unraid server set up with the Unraid integration: the array, two data disks, the parity disk and a cache pool (the Unraid Management Agent integration gives the same card, with fans and the reboot and shutdown buttons):
@@ -536,6 +548,14 @@ The [ha-asustor](https://github.com/aubierr/ha-asustor) integration (SNMP) is di
 Select the server by its Home Assistant device name in either card. For `omv`, the card groups disks by configuration entry and shows their usage under **Volumes**. A disk needs no parent link. Reachability, updates and power buttons appear when the integration exposes them.
 
 For `openmediavault`, select the System device. Each percentage sensor on its Filesystem device represents one volume.
+
+### SNMP Device
+
+A device of [SNMP Device](https://github.com/juju35/ha-snmp-device) is shown when it is a NAS (Synology, QNAP, UGREEN or ASUSTOR by its maker or its model) or a Linux server with its CPU or its memory; a switch, an access point or a UPS is not. They are listed last, so a card without `nas` shows a NAS of another integration first.
+
+- SNMP Device reads neither the volumes nor each disk: **Volumes** is not shown, and **Disks** only has the temperature of the hottest one.
+- The status pill is the system status of a Synology, else whether the machine answers.
+- The network tiles follow the first physical interface (`bond0`, `eth0`, `enp3s0`…) whose rate sensors are enabled.
 
 ### Glances
 

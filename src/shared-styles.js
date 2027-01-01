@@ -2,7 +2,7 @@
 // Shared styles
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { BRAND_NAMES, BRAND_SITES, deviceUrl, durationSeconds, esc, fmtLang, headerIcon, level, nasPicture, nasSvg, num, osVersion, raidEntity, raidState, statusOk, svgIcon, t, temperature, thresholds, UNRAID_OK_RE, webUrl } from "./helpers.js";
+import { BRAND_NAMES, BRAND_SITES, deviceUrl, durationSeconds, esc, fmtLang, headerIcon, level, lookOf, nasPicture, nasSvg, num, osVersion, raidEntity, raidState, statusOk, svgIcon, t, temperature, thresholds, UNRAID_OK_RE, webUrl } from "./helpers.js";
 import { nasArt, nasArtImage, nasIsNight, nasScene } from "./illustrated-header.js";
 import { upsOf, upsState } from "./ups.js";
 import { NO_VALUE, _lastText } from "./entity-discovery.js";
@@ -377,7 +377,9 @@ export class NasBase extends HTMLElement {
       clearInterval(this._histTimer);
       this._histTimer = setInterval(() => this._histTick(), HIST_REFRESH);
     }
-    // Back on the page after leaving it: rendered again in its default state.
+    // Back on the page after leaving it (or drawn before it was there, hence 0 px wide): rendered again in its default
+    // state, and its header measured.
+    this._html = "";
     this._update?.();
   }
 
@@ -510,6 +512,9 @@ export class NasBase extends HTMLElement {
     if (state === "on") return "online";
     if (state === "off") return "offline";
     const sc = nas.scalars;
+    // SNMP Device tells by itself whether the machine answers.
+    const answers = this._s(sc.online)?.state;
+    if (answers === "on" || answers === "off") return answers === "on" ? "online" : "offline";
     const monitored = ["cpu_usage", "ram_usage", "sys_temp", "cpu_temp", "runtime", "boot", "lan_up", "lan_down", "server_status"]
       .map((key) => this._s(sc[key]))
       .filter(Boolean);
@@ -618,11 +623,11 @@ export class NasBase extends HTMLElement {
     return `<button class="action" data-action="shutdown" title="${label}" aria-label="${label}"${disabled}>${svgIcon(ICONS.power)}</button>`;
   }
 
-  // Update available (Synology DSM update entity on, UGREEN "Update Available" sensor "True"): the version it
+  // Update available (Synology DSM update entity on, UGREEN "Update Available" sensor "True", SNMP Device's DSM update "available"): the version it
   // brings, for the update chip.
   _updateInfo(nas) {
     const u = this._s(nas.scalars.update);
-    if (!u || !/^(on|true)$/i.test(String(u.state))) return null;
+    if (!u || !/^(on|true|available)$/i.test(String(u.state))) return null;
     const latest = u.attributes?.latest_version ?? u.attributes?.available_version;
     const version = latest && /\d/.test(String(latest)) ? String(latest) : "";
     return { id: u.entity_id, text: this._t("update_available"), version };
@@ -657,6 +662,7 @@ export class NasBase extends HTMLElement {
   // the translated unavailable / unknown state rather than a security warning.
   _statusText(status, brand) {
     if (NO_VALUE.has(status.state)) return this._t(status.state);
+    if (brand === "snmp" && /^(on|off)$/.test(status.state)) return this._t(status.state === "on" ? "status_ok" : "unavailable");
     if (brand === "omv") return this._t(status.state === "on" ? "status_ok" : "status_problem");
     if (brand === "synology") return this._t(String(status.state) === "off" ? "status_ok" : "status_problem");
     if (UNRAID_BRANDS.has(brand)) {
@@ -669,7 +675,7 @@ export class NasBase extends HTMLElement {
 
   // Class of the server status: healthy, problem, or no value (neutral).
   _statusClass(nas, status) {
-    return NO_VALUE.has(status.state) ? "na" : statusOk(nas, status) ? "ok" : "warn";
+    return NO_VALUE.has(status.state) || (nas.brand === "snmp" && status.state === "off") ? "na" : statusOk(nas, status) ? "ok" : "warn";
   }
 
   // Title of a status dot (volume, disk): the reported state, translated when it has no value.
@@ -769,8 +775,9 @@ export class NasBase extends HTMLElement {
     if (html !== this._html) {
       this._html = html;
       morph(this.shadowRoot, html);
+      // Only what is written again can move the pill (a new width and the web font have their own calls).
+      this._fitPill();
     }
-    this._fitPill();
   }
 
   // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
@@ -869,15 +876,15 @@ export class NasBase extends HTMLElement {
     // which the narrow pill (dot only) hides.
     const message = this._s(sc.system_message);
     const messageText = message && !NO_VALUE.has(message.state) ? message.state : "";
-    const name = c.title || this._text(sc.name) || nas.info?.name || (nas.brand === "manual" ? BRAND_NAMES.manual : `${BRAND_NAMES[nas.brand]} NAS`);
+    const name = c.title || this._text(sc.name) || nas.info?.name || (nas.brand === "manual" ? BRAND_NAMES.manual : `${BRAND_NAMES[lookOf(nas)]} NAS`);
     const model = this._text(sc.model) || nas.info?.model;
     const version = this._text(sc.version);
-    const os = version ? `UGOS ${version}` : osVersion(nas.info?.version, nas.brand);
+    const os = version ? `UGOS ${version}` : osVersion(nas.info?.version, lookOf(nas));
     // The compact mini card shares its header with the NAS picture: the model alone, the OS version zoomed in.
     // The agent's Unraid model is its OS ("Unraid 7.2.0"): written once.
     const sub = [model, os && !this._compactHeader() ? os : null].filter((x, i, a) => x && a.indexOf(x) === i);
     const state = this._headerState(nas, status);
-    const icon = this._link(webUrl(c.brand_url) || BRAND_SITES[nas.brand], this._t("open_brand").replace("{brand}", BRAND_NAMES[nas.brand]), "brand-link", headerIcon(state, nas.brand === "manual" ? "" : nas.brand));
+    const icon = this._link(webUrl(c.brand_url) || BRAND_SITES[lookOf(nas)], this._t("open_brand").replace("{brand}", BRAND_NAMES[lookOf(nas)]), "brand-link", headerIcon(state, nas.brand === "manual" ? "" : lookOf(nas)));
     const chip = status
       ? `<span class="chip clickable ${this._statusClass(nas, status)}" role="button" tabindex="0" data-entity="${status.entity_id}" title="${esc(
           messageText || statusText
@@ -892,7 +899,7 @@ export class NasBase extends HTMLElement {
       // The illustrated header: the card's drawing of the model (or the picture given by URL) on the scene.
       let art = null;
       if (c.show_image !== false)
-        art = /^(https?:|\/|data:)/.test(c.image || "") ? nasArtImage(c.image) : nasArt(nasSvg(c.image || model, nas.brand), this._uid);
+        art = /^(https?:|\/|data:)/.test(c.image || "") ? nasArtImage(c.image) : nasArt(nasSvg(c.image || model, lookOf(nas)), this._uid);
       const scene = nasScene(this._uid, art, state);
       return `
       <div class="header banner st-${state}${nasIsNight(this._hass, c) ? " night" : ""}">
@@ -907,7 +914,7 @@ export class NasBase extends HTMLElement {
         ${icon}${titles}
         ${
           c.show_image !== false
-            ? this._link(href, this._t("open_nas"), "nas-link", `<img class="nas" src="${esc(nasPicture(c.image, model, nas.brand))}" alt="${esc(model || "NAS")}">`)
+            ? this._link(href, this._t("open_nas"), "nas-link", `<img class="nas" src="${esc(nasPicture(c.image, model, lookOf(nas)))}" alt="${esc(model || "NAS")}">`)
             : ""
         }
         ${this._zoomButton()}
