@@ -82,6 +82,7 @@ export default {
   nas: "NAS (UGREEN-, Synology DSM-, OpenMediaVault, Glances, QNAP- eller ASUSTOR-enhet)",
   title: "Titel (valfri, NAS-enhetens namn som standard)",
   show_image: "Visa bild av NAS-enheten",
+  animations: "Animationer",
   illustration: "Animerad illustration",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt: natt med ett mörkt tema, dag med ett ljust tema",

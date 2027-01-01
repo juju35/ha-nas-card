@@ -82,6 +82,7 @@ export default {
   nas: "NAS (UGREEN-, Synology-DSM-, OpenMediaVault, Glances, QNAP- oder ASUSTOR-Gerät)",
   title: "Titel (optional, standardmäßig der NAS-Name)",
   show_image: "NAS-Bild anzeigen",
+  animations: "Animationen",
   illustration: "Animierte Illustration",
   illustration_theme: "Thema der Illustration",
   theme_auto: "Automatisch: Nacht bei dunklem Thema, Tag bei hellem Thema",
