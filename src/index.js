@@ -11,6 +11,7 @@ import "./glances.js";
 import "./shared-styles.js";
 import "./packages.js";
 import "./ups.js";
+import "./arc.js";
 import "./full-card.js";
 import "./mini-card.js";
 import "./visual-editors.js";

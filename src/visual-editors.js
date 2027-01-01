@@ -252,6 +252,8 @@ export class NasEditorBase extends HTMLElement {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
         if (config.collapse_disks === false) delete config.collapse_disks;
+        // The per-NAS Arc mapping is edited in YAML only.
+        if (this._config.arc !== undefined) config.arc = this._config.arc;
         const sentEntities = "entities" in config;
         for (const [k, v] of Object.entries(config)) {
           // Keep the YAML minimal: drop empty values and toggles left at their default (true).

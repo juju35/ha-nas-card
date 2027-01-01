@@ -23,7 +23,8 @@
   <a href="https://www.openmediavault.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="OpenMediaVault" width="64"></a>&nbsp;&nbsp;
   <a href="https://nicolargo.github.io/glances/"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="Glances" width="64"></a>&nbsp;&nbsp;
   <a href="https://unraid.net"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="Unraid" width="64"></a>&nbsp;&nbsp;
-  <a href="https://networkupstools.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/nut.svg" alt="Network UPS Tools (NUT)" width="64"></a>
+  <a href="https://networkupstools.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/nut.svg" alt="Network UPS Tools (NUT)" width="64"></a>&nbsp;&nbsp;
+  <a href="https://github.com/AuxXxilium/arc"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/arc.png" alt="Arc" width="64"></a>
 </p>
 
 Lovelace cards for Home Assistant to monitor NAS devices — [UGREEN](https://nas.ugreen.com), [Synology](https://www.synology.com), [QNAP](https://www.qnap.com), [ASUSTOR](https://www.asustor.com), [OpenMediaVault](https://www.openmediavault.org) and [Unraid](https://unraid.net) servers, and any server watched by [Glances](https://nicolargo.github.io/glances/) (ZimaOS, CasaOS…): CPU, RAM, temperatures, disks, RAID volumes and network at a glance.
@@ -210,6 +211,7 @@ language: fr
 | `wake_entity` | both | Automatic | Optional selected WOL target from the visual editor: a `button.*` (HA Wake on LAN, FRITZ!Box Tools, UGREEN) or legacy `switch.*` (Wake on LAN switch). Only invoked when the NAS is offline |
 | `show_packages` | both | `true` | Show the Synology packages, or the Unraid plugins and Docker containers, under Information (expanded view on mini) |
 | `community_packages_entity` | both | — | Optional community catalog sensor for Synology packages |
+| `arc` | both | — | For a DSM started by Arc: the versions of [Arc Loader and Arc Control](#arc-loader-and-arc-control) under Information (expanded view on mini). YAML only |
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
 | `ups` | both | None | The [UPS](#ups-ups) that powers the NAS: its device or one of its entities in the [NUT](https://www.home-assistant.io/integrations/nut/) integration |
@@ -388,6 +390,20 @@ packages:
 
 Only an exact entity on the selected NAS with a missing native version can use the fallback. The card rejects missing, future or stale timestamps (three hours or more), ambiguous matches and unsupported version formats. It compares numeric components and checks inclusive DSM bounds against the installed DSM version. **Check in DSM** flags a newer catalog candidate. Confirm architecture, dependencies and availability in Package Center. The card cannot check these from a catalog version alone.
 
+### Arc Loader and Arc Control
+
+On a machine where DSM is started by [Arc](https://github.com/AuxXxilium/arc), the **Information** section can tell whether the loader and its DSM package, [Arc Control](https://github.com/AuxXxilium/arc-control), are up to date. Home Assistant does not know these versions: a small script, scheduled in DSM, sends them to a sensor.
+
+```yaml
+type: custom:nas-card
+nas: Example
+arc:
+  entity: sensor.diskstation_arc
+  control: update.diskstation_arc_control # optional, its package update entity in Synology DSM
+```
+
+Each name opens the release notes. A newer version published on GitHub is only *Check in DSM*: whether it suits the machine is told there. A reading three hours old or more no longer counts. [Setting it up](examples/arc/README.md): the sensor, the script and its schedule.
+
 ## Screenshots
 
 ### <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/ugreen.svg" alt="" width="24"> UGREEN
@@ -427,6 +443,12 @@ The Information section unfolded (local address, health, uptime, DSM version and
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-info.png" alt="card synology information section" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-info-dark.png" alt="card synology information section dark" width="400"> |
+
+[Arc Loader and Arc Control](#arc-loader-and-arc-control) under the Information section, a newer loader published:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-arc.png" alt="card synology with Arc" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-arc-dark.png" alt="card synology with Arc dark" width="400"> |
 
 The package updates unfolded under the Information section, one of them from the optional community catalog:
 
@@ -619,7 +641,7 @@ Contributions for additional languages are welcome!
 
 UGREEN and its logo are trademarks of UGREEN Group; Synology, DSM and the Synology logo are trademarks of Synology Inc.; QNAP, QTS, QuTS hero and the QNAP logo are trademarks of QNAP Systems, Inc.; ASUSTOR, ADM and the ASUSTOR logo are trademarks of ASUSTOR Inc.; Unraid and the Unraid logo are trademarks of Lime Technology, Inc. The NAS pictures are drawings, not product photos. This project is not affiliated with UGREEN, Synology, QNAP, ASUSTOR or Lime Technology.
 
-The Network UPS Tools logo comes from [its website](https://github.com/networkupstools/nut-website). The OpenMediaVault and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
+The Network UPS Tools logo comes from [its website](https://github.com/networkupstools/nut-website). The Arc logo comes from [its repository](https://github.com/AuxXxilium/arc). The OpenMediaVault and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
 
 ## License
 

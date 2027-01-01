@@ -100,6 +100,7 @@ async function openCard(browser, s) {
 }
 
 const UPS = { ups: "ups", show_disks: false };
+const ARC = { arc: { entity: "sensor.diskstation_arc" } };
 const PACKAGES = { community_packages_entity: "sensor.nas_community_catalog" };
 const shots = [
   { file: "card", type: "nas-card", theme: "light", width: 460, config: {} },
@@ -113,6 +114,8 @@ const shots = [
   { file: "card-synology-info", type: "nas-card", theme: "light", width: 460, config: {}, mock: "synology", info: true },
   { file: "card-synology-info-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "synology", info: true },
   { file: "card-synology-packages", type: "nas-card", theme: "light", width: 460, config: PACKAGES, mock: "synologyPackages", info: true, packages: true },
+  { file: "card-synology-arc", type: "nas-card", theme: "light", width: 460, config: ARC, mock: "synologyArc", info: true },
+  { file: "card-synology-arc-dark", type: "nas-card", theme: "dark", width: 460, config: ARC, mock: "synologyArc", info: true },
   { file: "card-synology-packages-dark", type: "nas-card", theme: "dark", width: 460, config: PACKAGES, mock: "synologyPackages", info: true, packages: true },
   // Its UPS, on battery.
   { file: "card-ups", type: "nas-card", theme: "light", width: 460, config: UPS, mock: "synologyUps" },

@@ -2,6 +2,7 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { packageRows } from "./packages.js";
+import { arcRows } from "./arc.js";
 import { ICONS } from "./core.js";
 import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
@@ -120,6 +121,12 @@ export const FULL_STYLE = `
   .info .big { font-size: 16px; font-weight: 500; }
   .info a { color: inherit; text-decoration: none; }
   .info a:hover { text-decoration: underline; }
+  .info .arc { grid-column: 1 / -1; }
+  .info .arc .kv { flex-wrap: wrap; }
+  .info .arc .kv b { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; margin-left: auto; white-space: normal; }
+  .info .arc .st { color: var(--secondary-text-color); }
+  .info .arc .st.ok, .info .arc .st.warn { color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
+  .info .arc a { text-decoration: underline; text-underline-offset: 2px; }
   @container (max-width: 260px) { .info { grid-template-columns: minmax(0, 1fr); } }
   /* Drive health chips (#122): grey while fine, coloured on a problem. */
   .disk .checks { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 3px; }
@@ -438,8 +445,28 @@ export class NasCard extends NasBase {
       osRows.push(upd ? kv(this._t("update"), next || upd.text, "warn", upd.id) : kv(this._t("update"), this._t("up_to_date"), "ok", u.entity_id));
     }
     if (osRows.length) tiles.push(tile(ICONS.monitor, m ? m[1] : this._t("system"), osRows.join("")));
-    if (this._infoOpen || !tiles.length) tiles.push(this._packages(nas));
+    if (this._infoOpen || !tiles.length) {
+      tiles.push(this._arc(nas, addr?.href));
+      tiles.push(this._packages(nas));
+    }
     return tiles.join("");
+  }
+
+  // Arc Loader and Arc Control (option `arc`): the installed version, the published one when it differs. A newer one is
+  // only to be checked in DSM: its status leads there when the address is known.
+  _arc(nas, href) {
+    const rows = arcRows(nas, this._hass.states, this._config.arc);
+    if (!rows.length) return "";
+    const link = (url, text, title = "") => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"${title ? ` title="${esc(title)}"` : ""}>${text}</a>`;
+    const lines = rows.map(({ name, repo, installed, latest, status }) => {
+      const tone = status === "up_to_date" ? "ok" : ["package_candidate", "update_available"].includes(status) ? "warn" : "";
+      const versions = latest && latest !== installed ? `${installed || "—"} → ${latest}` : installed || "—";
+      const text = esc(this._t(status));
+      return `<div class="kv"><span>${link(`https://github.com/AuxXxilium/${repo}/releases/latest`, esc(name))}</span><b>${esc(versions)}<span class="st ${tone}">${
+        tone === "warn" && href ? link(href, text, this._t("open_nas")) : text
+      }</span></b></div>`;
+    });
+    return `<div class="itile arc"><div class="ihead">${svgIcon(ICONS.cpu)}<span>Arc</span></div>${lines.join("")}</div>`;
   }
 
   // Local address of the NAS: the host of its interface (the card's url, else the device's configuration_url: UGREEN,
