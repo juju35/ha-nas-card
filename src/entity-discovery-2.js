@@ -9,9 +9,11 @@
 import { attrBytes, num, toBytes } from "./helpers.js";
 import { discoverUgreen } from "./entity-discovery.js";
 import { mapGlances } from "./glances.js";
+import { mapSnmp, SNMP_BRAND, snmpRoots } from "./snmp.js";
 
-// Glances comes last: it runs on any machine, so a NAS with an integration of its own is the default before it.
-export const REGISTRY_PLATFORMS = { synology: "synology_dsm", qnap: "qnap", asustor: "asustor", unraid: "unraid", unraid_agent: "unraid_management_agent", omv: "omv", glances: "glances" };
+// Glances and SNMP Device come last: they read any machine, so a NAS with an integration of its own is the default before
+// them.
+export const REGISTRY_PLATFORMS = { synology: "synology_dsm", qnap: "qnap", asustor: "asustor", unraid: "unraid", unraid_agent: "unraid_management_agent", omv: "omv", glances: "glances", snmp: "snmp_device" };
 // Unraid through its two integrations: "Unraid" (GraphQL API, domain unraid) and "Unraid Management Agent" (the
 // agent plugin, domain unraid_management_agent). Both keep the server on one device and tell the disks and network
 // interfaces apart in the entity names (the agent also in a disk_name attribute).
@@ -230,6 +232,7 @@ export const registryRoots = (hass, brand) => {
   const byRoot = new Map();
   if (hass.entities && hass.devices) {
     if (brand === "omv") omvRoots(hass, byRoot);
+    else if (brand === SNMP_BRAND) snmpRoots(hass, byRoot);
     else for (const [id, e] of Object.entries(hass.entities)) {
       if (e?.platform !== REGISTRY_PLATFORMS[brand] || !e.device_id) continue;
       const root = rootDevice(hass, e.device_id, REGISTRY_PLATFORMS[brand]);
@@ -295,6 +298,11 @@ export const discoverRegistry = (hass, brand, nasId) => {
   if (brand === "glances") {
     nas.pools[1] = { volumes: {}, disks: {} };
     mapGlances(hass, nas, byRoot.get(rootId));
+    cache.set(key, nas);
+    return nas;
+  }
+  if (brand === SNMP_BRAND) {
+    mapSnmp(hass, nas, byRoot.get(rootId));
     cache.set(key, nas);
     return nas;
   }
@@ -555,8 +563,8 @@ export const discoverFor = (hass, config) => {
   const found = discover(hass, config?.nas);
   const spec = config?.entities;
   if (!manualIsObject(spec)) return found;
-  // A server mapped by hand does not borrow the readings of a machine watched by Glances that the card did not ask for.
-  const base = found.brand === "glances" && !config.nas ? discoverUgreen(hass) : found;
+  // A server mapped by hand does not borrow the readings of a machine watched by Glances or SNMP Device that the card did not ask for.
+  const base = (found.brand === "glances" || found.brand === SNMP_BRAND) && !config.nas ? discoverUgreen(hass) : found;
   const key = base.nasId ? base : null;
   const hit = _manualCache.get(spec);
   if (hit && hit.key === key) return hit.nas ?? found;

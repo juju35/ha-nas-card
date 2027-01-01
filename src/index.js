@@ -8,6 +8,7 @@ import "./illustrated-header.js";
 import "./entity-discovery.js";
 import "./entity-discovery-2.js";
 import "./glances.js";
+import "./snmp.js";
 import "./shared-styles.js";
 import "./packages.js";
 import "./ups.js";

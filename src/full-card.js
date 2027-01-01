@@ -4,7 +4,7 @@
 import { packageRows } from "./packages.js";
 import { arcRows } from "./arc.js";
 import { ICONS } from "./core.js";
-import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
+import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, lookOf, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
 import { NO_VALUE } from "./entity-discovery.js";
 import { upsOf, upsReadings } from "./ups.js";
 import { PACKAGE_KINDS } from "./entity-discovery-2.js";
@@ -433,7 +433,7 @@ export class NasCard extends NasBase {
       );
     // OS: its name as the title (DSM, UGOS, QTS…), the version and whether it is up to date.
     const version = this._text(sc.version);
-    const os = version ? `UGOS ${version}` : osVersion(nas.info?.version, nas.brand);
+    const os = version ? `UGOS ${version}` : osVersion(nas.info?.version, lookOf(nas));
     const m = os?.match(/^(.*?)\s+(\d.*)$/);
     const osRows = [];
     if (os) osRows.push(kv(this._t("version"), m ? m[2] : os));
@@ -669,7 +669,7 @@ export class NasCard extends NasBase {
     const id = `disk-details-${this._uid}`;
     return `<div data-key="disks"><button type="button" class="section-title disk-toggle" data-action="toggle-disks" aria-controls="${id}" aria-expanded="${open}">${svgIcon(
       ICONS.disk
-    )}${esc(this._t("disks"))} (${disks.length})${alert}${svgIcon(open ? ICONS.chevronDown : ICONS.chevronRight)}</button><div class="disks" id="${id}"${open ? "" : " hidden"}>${items.join("")}</div></div>`;
+    )}${esc(this._t("disks"))}${disks.some(({ d }) => d.hottest) ? "" : ` (${disks.length})`}${alert}${svgIcon(open ? ICONS.chevronDown : ICONS.chevronRight)}</button><div class="disks" id="${id}"${open ? "" : " hidden"}>${items.join("")}</div></div>`;
   }
 
   // Health chips of a drive (#122): what the integration checks (status, bad sectors, remaining life), grey while fine.
