@@ -4,6 +4,7 @@
 import { ICONS } from "./core.js";
 import { BRAND_NAMES, BRAND_SITES, deviceUrl, durationSeconds, esc, fmtLang, headerIcon, level, nasPicture, nasSvg, num, osVersion, raidEntity, raidState, statusOk, svgIcon, t, temperature, thresholds, UNRAID_OK_RE, webUrl } from "./helpers.js";
 import { nasArt, nasArtImage, nasIsNight, nasScene } from "./illustrated-header.js";
+import { upsOf, upsState } from "./ups.js";
 import { NO_VALUE, _lastText } from "./entity-discovery.js";
 import { UNRAID_BRANDS, discoverFor, fireMoreInfo, morph, sameSig, textWidth } from "./entity-discovery-2.js";
 
@@ -736,6 +737,12 @@ export class NasBase extends HTMLElement {
     sig.push(h.services?.wake_on_lan?.send_magic_packet);
     walk(nas.fans);
     walk(nas.pools);
+    const ups = upsOf(h, this._config);
+    if (ups) {
+      walk(ups);
+      // How long it has run on its battery
+      if (upsState(h.states[ups.status])?.[1] === "crit") sig.push(Math.floor(Date.now() / 60000));
+    }
     return sig;
   }
 

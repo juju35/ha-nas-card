@@ -22,7 +22,8 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="ASUSTOR" width="64">&nbsp;&nbsp;
   <a href="https://www.openmediavault.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="OpenMediaVault" width="64"></a>&nbsp;&nbsp;
   <a href="https://nicolargo.github.io/glances/"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="Glances" width="64"></a>&nbsp;&nbsp;
-  <a href="https://unraid.net"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="Unraid" width="64"></a>
+  <a href="https://unraid.net"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="Unraid" width="64"></a>&nbsp;&nbsp;
+  <a href="https://networkupstools.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/nut.svg" alt="Network UPS Tools (NUT)" width="64"></a>
 </p>
 
 Lovelace cards for Home Assistant to monitor NAS devices — [UGREEN](https://nas.ugreen.com), [Synology](https://www.synology.com), [QNAP](https://www.qnap.com), [ASUSTOR](https://www.asustor.com), [OpenMediaVault](https://www.openmediavault.org) and [Unraid](https://unraid.net) servers, and any server watched by [Glances](https://nicolargo.github.io/glances/) (ZimaOS, CasaOS…): CPU, RAM, temperatures, disks, RAID volumes and network at a glance.
@@ -85,6 +86,7 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="" width="16"> [Glances](https://www.home-assistant.io/integrations/glances/) (built in) | Any server running Glances: ZimaOS, CasaOS, a Linux box… | CPU, RAM, temperatures, fans, uptime, network, file systems (as volumes), drive temperatures; no model, no server status, no RAID state, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version, Docker container updates; no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS, plugin and Docker container updates, reboot and shutdown |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/nut.svg" alt="" width="16"> [Network UPS Tools (NUT)](https://www.home-assistant.io/integrations/nut/) (built in) | The UPS that powers the NAS | Its state, battery, load and runtime, with the [`ups` option](#ups-ups) |
 
 Any other server can be mapped by hand with the [`entities` option](#manual-entities-entities). Several NAS are supported, and brands can be mixed. Some sensors of the Synology DSM, QNAP and ASUSTOR integrations are disabled by default, see [How it works](#how-it-works).
 
@@ -210,6 +212,7 @@ language: fr
 | `community_packages_entity` | both | — | Optional community catalog sensor for Synology packages |
 | `online_entity` | both | Auto | Optional explicit Ping binary sensor; otherwise discovers a Ping sensor by NAS name or host/IP; falls back to NAS telemetry if none is available |
 | `show_volumes` | both | `true` | Volumes and used space |
+| `ups` | both | None | The [UPS](#ups-ups) that powers the NAS: its device or one of its entities in the [NUT](https://www.home-assistant.io/integrations/nut/) integration |
 | `show_disks` | both | `true` | Disks details |
 | `show_fans` | both | `true` | Fans speed |
 | `show_info` | both | `true` | The **Information** toggle and its tiles (local address, health, uptime, OS), on the system line (on a line of its own with `show_system: false`); `false` puts the uptime back on that line. The address comes from `url`, else from Home Assistant (UGREEN, Synology), else from the NAS's Ping sensor (`online_entity` or the one found automatically: QNAP, ASUSTOR) |
@@ -325,6 +328,29 @@ unchanged while online and is disabled while offline.
 
 Open **Information** and expand the tile after Unraid: the update entities of the plugins ([Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent)) and of the Docker containers (both Unraid integrations), the updates first. With the agent, the containers need its **container update checks** option, off by default. A container shows no version: the integrations only give a tag or an image digest. As for Synology below, `show_packages: false` hides the tile and the card never installs anything.
 
+### UPS (`ups`)
+
+Shows the UPS that powers the NAS, from the [Network UPS Tools (NUT)](https://www.home-assistant.io/integrations/nut/) integration of Home Assistant: its state, its battery, its load and the runtime left. Pick it in the visual editor, or write one of its entities:
+
+```yaml
+type: custom:nas-card
+ups: sensor.ups_load
+```
+
+- The runtime and the power (W) are entities the integration leaves disabled: enable them to see them.
+- On its battery, the card says for how long. The mini card names the UPS only when something is wrong: on battery, battery low or to replace, overloaded, off.
+- The card only reads the UPS: it never starts a test nor turns an outlet off.
+- A UPS of another integration is written role by role. Its state is then shown as it is, without a colour unless it uses NUT's words (`OL`, `OB`, `LB`…):
+
+```yaml
+ups:
+  status: sensor.my_ups_state
+  charge: sensor.my_ups_battery
+  load: sensor.my_ups_load
+  runtime: sensor.my_ups_runtime
+  power: sensor.my_ups_power
+```
+
 ### Synology package updates
 
 Open **Information** and expand **Packages** after DSM. The mini card shows this section in its expanded view. The tile is hidden when no package entities are available. Enable the package update entities for the selected NAS in the Synology DSM integration if needed. The list opens the standard Home Assistant details for each entity. The card never installs packages.
@@ -400,6 +426,12 @@ The package updates unfolded under the Information section, one of them from the
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-packages.png" alt="card synology package updates" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-synology-packages-dark.png" alt="card synology package updates dark" width="400"> |
+
+The UPS of the NAS, on its battery:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-ups.png" alt="card with the UPS on battery" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-ups-dark.png" alt="card with the UPS on battery, dark" width="400"> |
 
 Drawn Synology models (black DS towers, RS rackmounts):
 
@@ -580,7 +612,7 @@ Contributions for additional languages are welcome!
 
 UGREEN and its logo are trademarks of UGREEN Group; Synology, DSM and the Synology logo are trademarks of Synology Inc.; QNAP, QTS, QuTS hero and the QNAP logo are trademarks of QNAP Systems, Inc.; ASUSTOR, ADM and the ASUSTOR logo are trademarks of ASUSTOR Inc.; Unraid and the Unraid logo are trademarks of Lime Technology, Inc. The NAS pictures are drawings, not product photos. This project is not affiliated with UGREEN, Synology, QNAP, ASUSTOR or Lime Technology.
 
-The OpenMediaVault and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
+The Network UPS Tools logo comes from [its website](https://github.com/networkupstools/nut-website). The OpenMediaVault and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
 
 ## License
 

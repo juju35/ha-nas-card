@@ -99,6 +99,7 @@ async function openCard(browser, s) {
   return page;
 }
 
+const UPS = { ups: "ups", show_disks: false };
 const PACKAGES = { community_packages_entity: "sensor.nas_community_catalog" };
 const shots = [
   { file: "card", type: "nas-card", theme: "light", width: 460, config: {} },
@@ -113,6 +114,9 @@ const shots = [
   { file: "card-synology-info-dark", type: "nas-card", theme: "dark", width: 460, config: {}, mock: "synology", info: true },
   { file: "card-synology-packages", type: "nas-card", theme: "light", width: 460, config: PACKAGES, mock: "synologyPackages", info: true, packages: true },
   { file: "card-synology-packages-dark", type: "nas-card", theme: "dark", width: 460, config: PACKAGES, mock: "synologyPackages", info: true, packages: true },
+  // Its UPS, on battery.
+  { file: "card-ups", type: "nas-card", theme: "light", width: 460, config: UPS, mock: "synologyUps" },
+  { file: "card-ups-dark", type: "nas-card", theme: "dark", width: 460, config: UPS, mock: "synologyUps" },
   { file: "mini-card-synology", type: "nas-mini-card", theme: "light", width: 380, config: {}, mock: "synology" },
   { file: "mini-card-synology-dark", type: "nas-mini-card", theme: "dark", width: 380, config: {}, mock: "synology" },
   { file: "card-qnap", type: "nas-card", theme: "light", width: 460, config: {}, mock: "qnap" },

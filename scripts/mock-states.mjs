@@ -146,6 +146,15 @@ export const synology = registryMock("synology_dsm", synoDevices.syno_nas, "disk
 for (const d of Object.values(synoDevices)) synology.devices[d.id] = d;
 
 // The same NAS with the update entities of its packages, and a community catalog for the one Synology does not know.
+// The same NAS behind a UPS of the NUT integration, on its battery.
+export const synologyUps = structuredClone(synology);
+synologyUps.devices.ups = { id: "ups", name: "UPS", manufacturer: "APC", model: "Back-UPS 850" };
+for (const [key, state, unit] of [["ups_status", "OB DISCHRG"], ["battery_charge", "86", "%"], ["ups_load", "23", "%"], ["battery_runtime", "2100", "s"], ["ups_realpower", "124", "W"]]) {
+  const id = `sensor.ups_${key}`;
+  synologyUps.entities[id] = { entity_id: id, platform: "nut", device_id: "ups", translation_key: key };
+  synologyUps.states[id] = { entity_id: id, state, last_changed: new Date(Date.now() - 200000).toISOString(), attributes: { friendly_name: `UPS ${key}`, ...(unit ? { unit_of_measurement: unit } : {}) } };
+}
+
 export const synologyPackages = structuredClone(synology);
 for (const [key, title, installed, latest, state, skipped] of [
   ["active_backup", "Active Backup for Business", "3.1.0-24948", "3.1.0-24969", "on"],
@@ -322,6 +331,7 @@ export const mocks = {
   ugreen: { states },
   synology,
   synologyPackages,
+  synologyUps,
   qnap,
   asustor,
   unraid,
