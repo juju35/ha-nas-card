@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Disks** folds under its title, with the number of drives; a drive too warm or in poor health is still told there. `collapse_disks: true` starts folded (#142).
+
 ## 1.34.0 - 2027-01-01
 
 ### Features

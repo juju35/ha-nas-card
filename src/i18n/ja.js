@@ -97,6 +97,7 @@ export default {
   show_network: "ネットワークを表示",
   show_volumes: "ボリュームを表示",
   show_disks: "ディスクを表示",
+  collapse_disks: "最初はディスクを折りたたむ",
   show_fans: "ファンを表示",
   show_info: "情報を表示（アドレス、健康状態、稼働時間、OS）",
   show_history: "24 時間の履歴を表示",

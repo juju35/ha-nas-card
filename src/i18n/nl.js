@@ -96,6 +96,7 @@ export default {
   show_network: "Netwerk weergeven",
   show_volumes: "Volumes weergeven",
   show_disks: "Schijven weergeven",
+  collapse_disks: "Schijven bij aanvang inklappen",
   show_fans: "Ventilatoren weergeven",
   show_info: "Informatie weergeven (adres, gezondheid, uptime, systeem)",
   show_history: "24-uursgeschiedenis weergeven",

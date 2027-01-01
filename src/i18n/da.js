@@ -96,6 +96,7 @@ export default {
   show_network: "Vis netværk",
   show_volumes: "Vis volumener",
   show_disks: "Vis diske",
+  collapse_disks: "Start med diskene foldet sammen",
   show_fans: "Vis blæsere",
   show_info: "Vis information (adresse, tilstand, oppetid, system)",
   show_history: "Vis 24-timers historik",

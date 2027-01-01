@@ -96,6 +96,7 @@ export default {
   show_network: "Netzwerk anzeigen",
   show_volumes: "Volumes anzeigen",
   show_disks: "Laufwerke anzeigen",
+  collapse_disks: "Laufwerke anfangs einklappen",
   show_fans: "Lüfter anzeigen",
   show_info: "Informationen anzeigen (Adresse, Zustand, Laufzeit, System)",
   show_history: "24-h-Verlauf anzeigen",
