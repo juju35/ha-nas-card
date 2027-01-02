@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
 import { BRAND_NAMES, BRAND_SITES, deviceUrl, durationSeconds, esc, fmtLang, headerIcon, level, lookOf, nasPicture, nasSvg, num, osVersion, raidEntity, raidState, statusOk, svgIcon, t, temperature, thresholds, UNRAID_OK_RE, webUrl } from "./helpers.js";
+import { TRUENAS_BRAND, truenasPoolState } from "./truenas.js";
 import { nasArt, nasArtImage, nasIsNight, nasScene } from "./illustrated-header.js";
 import { upsOf, upsState } from "./ups.js";
 import { NO_VALUE, _lastText } from "./entity-discovery.js";
@@ -664,7 +665,7 @@ export class NasBase extends HTMLElement {
     if (NO_VALUE.has(status.state)) return this._t(status.state);
     if (brand === "snmp" && /^(on|off)$/.test(status.state)) return this._t(status.state === "on" ? "status_ok" : "unavailable");
     if (brand === "omv") return this._t(status.state === "on" ? "status_ok" : "status_problem");
-    if (brand === "synology") return this._t(String(status.state) === "off" ? "status_ok" : "status_problem");
+    if (brand === "synology" || brand === TRUENAS_BRAND) return this._t(String(status.state) === "off" ? "status_ok" : "status_problem");
     if (UNRAID_BRANDS.has(brand)) {
       if (UNRAID_OK_RE.test(String(status.state))) return this._t("status_ok");
       const raw = String(status.state).replace(/_/g, " "); // "array_stopped" → "Array stopped"
@@ -838,7 +839,7 @@ export class NasBase extends HTMLElement {
   // binary sensor (a ZFS scrub or resilver): while it is on, a healthy volume shows the orange "checking" state.
   _raidOf(nas, pool, vol) {
     const id = raidEntity(nas, pool, vol);
-    const rs = raidState(this._s(id));
+    const rs = raidState(nas.brand === TRUENAS_BRAND && id === vol.state ? truenasPoolState(this._s(id), this._s(vol.scan)) : this._s(id));
     if (vol.task && this._s(vol.task)?.state === "on" && (!rs || rs.cls === "ok")) return { id: vol.task, rs: { cls: "warn", key: "raid_checking" } };
     return id ? { id, rs } : null;
   }

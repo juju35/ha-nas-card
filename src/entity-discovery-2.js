@@ -10,10 +10,11 @@ import { attrBytes, num, toBytes } from "./helpers.js";
 import { discoverUgreen } from "./entity-discovery.js";
 import { mapGlances } from "./glances.js";
 import { mapSnmp, SNMP_BRAND, snmpRoots } from "./snmp.js";
+import { mapTruenas, TRUENAS_BRAND, truenasFacts } from "./truenas.js";
 
 // Glances and SNMP Device come last: they read any machine, so a NAS with an integration of its own is the default before
 // them.
-export const REGISTRY_PLATFORMS = { synology: "synology_dsm", qnap: "qnap", asustor: "asustor", unraid: "unraid", unraid_agent: "unraid_management_agent", omv: "omv", glances: "glances", snmp: "snmp_device" };
+export const REGISTRY_PLATFORMS = { synology: "synology_dsm", qnap: "qnap", asustor: "asustor", unraid: "unraid", unraid_agent: "unraid_management_agent", omv: "omv", truenas: "truenas_link", glances: "glances", snmp: "snmp_device" };
 // Unraid through its two integrations: "Unraid" (GraphQL API, domain unraid) and "Unraid Management Agent" (the
 // agent plugin, domain unraid_management_agent). Both keep the server on one device and tell the disks and network
 // interfaces apart in the entity names (the agent also in a disk_name attribute).
@@ -306,6 +307,11 @@ export const discoverRegistry = (hass, brand, nasId) => {
     cache.set(key, nas);
     return nas;
   }
+  if (brand === TRUENAS_BRAND) {
+    mapTruenas(hass, nas, byRoot.get(rootId));
+    cache.set(key, nas);
+    return nas;
+  }
   const SCALARS_BY_KEY = { synology: SYNO_SCALARS, qnap: QNAP_SCALARS, asustor: ASUSTOR_SCALARS, unraid: UNRAID_SCALARS, unraid_agent: UNRAID_SCALARS }[brand];
   const unraid = UNRAID_BRANDS.has(brand);
   const pool = (nas.pools[1] = { volumes: {}, disks: {} });
@@ -583,7 +589,10 @@ export const volumeUsage = (hass, vol) => {
   const pctState = st("used_pct");
   if (total === null) total = attrBytes(pctState, UNRAID_SIZE_ATTRS.total);
   if (used === null) used = attrBytes(pctState, UNRAID_SIZE_ATTRS.used);
-  const free = avail ?? attrBytes(pctState, UNRAID_SIZE_ATTRS.free);
+  // TrueNAS: the total size of a pool is an attribute, in bytes, of its health.
+  const facts = truenasFacts(st("state"));
+  if (total === null) total = facts.total;
+  const free = avail ?? attrBytes(pctState, UNRAID_SIZE_ATTRS.free) ?? facts.free;
   if (used === null && total !== null && free !== null) used = total - free;
   if (total === null && used !== null && free !== null) total = used + free;
   // Unknown used space: no percentage (shown as "—"), rather than an empty bar at 0 %.

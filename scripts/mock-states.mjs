@@ -271,6 +271,45 @@ export const snmp = registryMock("snmp_device", { id: "snmp_nas", name: "rack-na
 ]);
 for (const [id, e] of Object.entries(snmp.entities)) e.name = snmp.states[id].attributes.friendly_name.replace("rack-nas ", "");
 
+// TrueNAS Link (anto294/homeassistant-truenas): the "System" device holds the readings and the pools; the disks and the
+// apps are on devices behind it. Sizes are attributes, in bytes.
+const truenasSystem = { id: "tn_sys", name: "System", name_by_user: "truenas", manufacturer: "Supermicro", model: "X11SCL-F", sw_version: "25.10.1", configuration_url: "https://192.168.1.30", via_device_id: null };
+const tnPool = (total, available, more = {}) => ({ Path: "/mnt", Status: "ONLINE", Healthy: true, Available: available, Total: total, ...more });
+const tnDisk = (name, model, size) => ({ name, unit_of_measurement: "°C", device_class: "temperature", Name: name, Model: model, Size: size });
+const tnApp = (title, installed, latest) => ({ name: title, title, installed_version: installed, latest_version: latest, in_progress: false });
+export const truenas = registryMock("truenas_link", truenasSystem, "truenas", [
+  ["sensor.truenas_system_uptime", "system_uptime", BOOT, { name: "Uptime", device_class: "timestamp" }],
+  ["sensor.truenas_system_cpu_usage", "system_cpu_usage", "14", { name: "CPU usage", unit_of_measurement: "%" }],
+  ["sensor.truenas_system_temperature", "system_cpu_temperature", "47", { name: "Temperature", unit_of_measurement: "°C", device_class: "temperature" }],
+  ["sensor.truenas_system_memory_usage", "system_memory_usage", "71", { name: "Memory usage", unit_of_measurement: "%" }],
+  ["binary_sensor.truenas_system_critical_alerts", "system_alerts_critical", "off", { name: "Critical alerts", device_class: "problem" }],
+  ["update.truenas_system", null, "on", { name: "TrueNAS", device_class: "firmware", title: "TrueNAS", installed_version: "25.10.1", latest_version: "25.10.2" }],
+  ["binary_sensor.truenas_system_boot_pool_healthy", "pool_healthy", "on", { name: "boot-pool healthy", ...tnPool(249e9, 231e9) }],
+  ["binary_sensor.truenas_system_fast_healthy", "pool_healthy", "on", { name: "fast healthy", ...tnPool(1.92e12, 1.137e12) }],
+  ["binary_sensor.truenas_system_tank_healthy", "pool_healthy", "on", { name: "tank healthy", ...tnPool(23.84e12, 9.212e12) }],
+  ["sensor.truenas_system_boot_pool_free", "pool_free", "231", { name: "boot-pool free", unit_of_measurement: "GB", device_class: "data_size" }],
+  ["sensor.truenas_system_fast_free", "pool_free", "1137", { name: "fast free", unit_of_measurement: "GB", device_class: "data_size" }],
+  ["sensor.truenas_system_tank_free", "pool_free", "9212", { name: "tank free", unit_of_measurement: "GB", device_class: "data_size" }],
+  ["sensor.truenas_system_boot_pool_scan", "pool_scan", "idle", { name: "boot-pool scan", device_class: "enum" }],
+  ["sensor.truenas_system_fast_scan", "pool_scan", "idle", { name: "fast scan", device_class: "enum" }],
+  ["sensor.truenas_system_tank_scan", "pool_scan", "scrubbing", { name: "tank scan", device_class: "enum" }],
+  ["sensor.truenas_system_br0_rx", "traffic_rx", "0.4", { name: "br0 RX", unit_of_measurement: "MB/s", device_class: "data_rate" }],
+  ["sensor.truenas_system_br0_tx", "traffic_tx", "0.1", { name: "br0 TX", unit_of_measurement: "MB/s", device_class: "data_rate" }],
+  ["sensor.truenas_system_enp3s0_rx", "traffic_rx", "24.6", { name: "enp3s0 RX", unit_of_measurement: "MB/s", device_class: "data_rate" }],
+  ["sensor.truenas_system_enp3s0_tx", "traffic_tx", "3.1", { name: "enp3s0 TX", unit_of_measurement: "MB/s", device_class: "data_rate" }],
+  ["sensor.truenas_disks_sda", "disk", "36", tnDisk("sda", "WDC WD120EFBX", 12e12), "tn_disks"],
+  ["sensor.truenas_disks_sdb", "disk", "37", tnDisk("sdb", "WDC WD120EFBX", 12e12), "tn_disks"],
+  ["sensor.truenas_disks_sdc", "disk", "38", tnDisk("sdc", "WDC WD120EFBX", 12e12), "tn_disks"],
+  ["sensor.truenas_disks_nvme0n1", "disk", "44", tnDisk("nvme0n1", "Samsung SSD 990 PRO 2TB", 2e12), "tn_disks"],
+  ["sensor.truenas_datasets_tank_media", "dataset", "8120", { name: "tank/media", unit_of_measurement: "GB", device_class: "data_size" }, "tn_datasets"],
+  ["binary_sensor.truenas_apps_immich", "app", "on", { name: "immich", device_class: "running" }, "tn_apps"],
+  ["update.truenas_apps_immich", null, "on", tnApp("immich", "1.9.4", "1.9.6"), "tn_apps"],
+  ["update.truenas_apps_jellyfin", null, "off", tnApp("jellyfin", "1.2.18", "1.2.18"), "tn_apps"],
+]);
+for (const [id, name] of [["tn_disks", "Disks"], ["tn_apps", "Apps"], ["tn_datasets", "Datasets"]])
+  truenas.devices[id] = { id, name, manufacturer: "Supermicro", model: "X11SCL-F", via_device_id: "tn_sys" };
+for (const [id, e] of Object.entries(truenas.entities)) e.name = truenas.states[id].attributes.friendly_name.replace("truenas ", "");
+
 // Unraid (GraphQL API integration, domain unraid): everything on the server device; the disks and network interfaces
 // are told apart in the entity names, the array and disk sizes are attributes of their usage sensors.
 const unraidServer = { id: "unraid_srv", name: "tower", manufacturer: "Lime Technology", model: "Unraid Server", sw_version: "7.2.0", via_device_id: null };
@@ -358,6 +397,7 @@ export const mocks = {
   qnap,
   asustor,
   snmp,
+  truenas,
   unraid,
   unraid_agent,
   unraidUpdates,

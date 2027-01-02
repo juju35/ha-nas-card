@@ -21,6 +21,7 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/qnap.png" alt="QNAP" width="64">&nbsp;&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="ASUSTOR" width="64">&nbsp;&nbsp;
   <a href="https://www.openmediavault.org"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="OpenMediaVault" width="64"></a>&nbsp;&nbsp;
+  <a href="https://www.truenas.com"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/truenas.svg" alt="TrueNAS" width="64"></a>&nbsp;&nbsp;
   <a href="https://github.com/juju35/ha-snmp-device"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/snmp_device.svg" alt="SNMP Device" width="64"></a>&nbsp;&nbsp;
   <a href="https://nicolargo.github.io/glances/"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="Glances" width="64"></a>&nbsp;&nbsp;
   <a href="https://unraid.net"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="Unraid" width="64"></a>&nbsp;&nbsp;
@@ -28,9 +29,9 @@
   <a href="https://github.com/AuxXxilium/arc"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/arc.png" alt="Arc" width="64"></a>
 </p>
 
-Lovelace cards for Home Assistant to monitor NAS devices — [UGREEN](https://nas.ugreen.com), [Synology](https://www.synology.com), [QNAP](https://www.qnap.com), [ASUSTOR](https://www.asustor.com), [OpenMediaVault](https://www.openmediavault.org) and [Unraid](https://unraid.net) servers, and any server watched by [Glances](https://nicolargo.github.io/glances/) (ZimaOS, CasaOS…): CPU, RAM, temperatures, disks, RAID volumes and network at a glance.
+Lovelace cards for Home Assistant to monitor NAS devices — [UGREEN](https://nas.ugreen.com), [Synology](https://www.synology.com), [QNAP](https://www.qnap.com), [ASUSTOR](https://www.asustor.com), [OpenMediaVault](https://www.openmediavault.org), [TrueNAS](https://www.truenas.com) and [Unraid](https://unraid.net) servers, and any server watched by [Glances](https://nicolargo.github.io/glances/) (ZimaOS, CasaOS…): CPU, RAM, temperatures, disks, RAID volumes and network at a glance.
 
-The cards are built on top of the [UGREEN NAS integration](https://github.com/Tom-Bom-badil/home-assistant_ugreen-nas), and of the [Synology DSM](https://www.home-assistant.io/integrations/synology_dsm/), [QNAP](https://www.home-assistant.io/integrations/qnap/) and [Glances](https://www.home-assistant.io/integrations/glances/) integrations included in Home Assistant, of the [OpenMediaVault integration](https://github.com/tomaae/homeassistant-openmediavault), of the [ASUSTOR integration](https://github.com/aubierr/ha-asustor), and of the [Unraid](https://github.com/ruaan-deysel/ha-unraid) and [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) integrations: entities are **discovered automatically**, you don't have to pick them one by one, and it works whatever your Home Assistant language.
+The cards are built on top of the [UGREEN NAS integration](https://github.com/Tom-Bom-badil/home-assistant_ugreen-nas), and of the [Synology DSM](https://www.home-assistant.io/integrations/synology_dsm/), [QNAP](https://www.home-assistant.io/integrations/qnap/) and [Glances](https://www.home-assistant.io/integrations/glances/) integrations included in Home Assistant, of the [OpenMediaVault integration](https://github.com/tomaae/homeassistant-openmediavault), of the [ASUSTOR integration](https://github.com/aubierr/ha-asustor), of [TrueNAS Link](https://github.com/anto294/homeassistant-truenas), and of the [Unraid](https://github.com/ruaan-deysel/ha-unraid) and [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) integrations: entities are **discovered automatically**, you don't have to pick them one by one, and it works whatever your Home Assistant language.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-nas-card&category=plugin)
 
@@ -86,6 +87,7 @@ The cards are built on top of the [UGREEN NAS integration](https://github.com/To
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/asustor.svg" alt="" width="16"> [ASUSTOR](https://github.com/aubierr/ha-asustor) (SNMP, custom) | ASUSTOR | CPU, RAM, temperatures, fans, network, volumes (RAID level and status), disks (SMART), ADM version and update; no server status, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/openmediavault.svg" alt="" width="16"> [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) (custom) | OpenMediaVault servers | CPU, memory, uptime, network, filesystem usage and whether updates are available |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/glances.svg" alt="" width="16"> [Glances](https://www.home-assistant.io/integrations/glances/) (built in) | Any server running Glances: ZimaOS, CasaOS, a Linux box… | CPU, RAM, temperatures, fans, uptime, network, file systems (as volumes), drive temperatures; no model, no server status, no RAID state, no reboot |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/truenas.svg" alt="" width="16"> [TrueNAS Link](https://github.com/anto294/homeassistant-truenas) (custom) | TrueNAS Community Edition (SCALE) 25.04 or later | CPU, RAM, CPU temperature, uptime, network, pools (used space, state, scrub and resilver), disks (temperature, model, size), critical alerts, TrueNAS and app updates; no SMART status, no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/snmp_device.svg" alt="" width="16"> [SNMP Device](https://github.com/juju35/ha-snmp-device) (custom) | Any NAS or Linux server that answers SNMP: Synology, QNAP, UGREEN, a Debian box… | CPU, RAM, temperatures, uptime, network, whether it answers; on Synology the system status, the DSM version and whether an update is available; on Synology and QNAP the temperature of the hottest disk; on QNAP a fan; no volumes, no RAID state, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid](https://github.com/ruaan-deysel/ha-unraid) (GraphQL API, custom) | Unraid servers | CPU, RAM, temperatures, network, the array (used space), disks (temperature, health, size), array state, Unraid version, Docker container updates; no fans, no reboot |
 | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/unraid.svg" alt="" width="16"> [Unraid Management Agent](https://github.com/ruaan-deysel/ha-unraid-management-agent) (agent plugin, custom) | Unraid servers | CPU, RAM, temperatures, fans, network, the array (used space), disks (temperature, SMART health, size), system status, Unraid OS, plugin and Docker container updates, reboot and shutdown |
@@ -102,6 +104,7 @@ Home Assistant 2024.8 or later, and at least one of:
 - the [QNAP integration](https://www.home-assistant.io/integrations/qnap/) (included in Home Assistant)
 - the [ASUSTOR integration](https://github.com/aubierr/ha-asustor) (custom integration, reads the NAS over SNMP: enable SNMP in ADM under **Services → SNMP** first)
 - the [OpenMediaVault](https://github.com/tomaae/homeassistant-openmediavault) integration
+- the [TrueNAS Link integration](https://github.com/anto294/homeassistant-truenas) (custom integration, TrueNAS 25.04 or later)
 - the [SNMP Device integration](https://github.com/juju35/ha-snmp-device) (custom integration: enable SNMP on the NAS first), or
 - the [Glances integration](https://www.home-assistant.io/integrations/glances/) (included in Home Assistant, with Glances running in web server mode on the server), or
 - the [Unraid integration](https://github.com/ruaan-deysel/ha-unraid) (custom integration, Unraid 7.2+ API key) or the [Unraid Management Agent integration](https://github.com/ruaan-deysel/ha-unraid-management-agent) (custom integration, with the Unraid Management Agent plugin on the server)
@@ -138,7 +141,7 @@ Or manually:
 
 ### Visual editor
 
-Edit a dashboard, click **Add card** and search for **NAS Card** or **NAS Mini Card**. The first NAS found is preselected; pick another one in the list if you have several (UGREEN, Synology, QNAP, ASUSTOR, OpenMediaVault, Glances and Unraid servers are listed together), set an optional title, choose the picture (listed by brand: « QNAP TS-464 », « Synology DS923+ », « UGREEN DXP4800 Plus »…), the sections to display and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
+Edit a dashboard, click **Add card** and search for **NAS Card** or **NAS Mini Card**. The first NAS found is preselected; pick another one in the list if you have several (UGREEN, Synology, QNAP, ASUSTOR, OpenMediaVault, TrueNAS, Glances and Unraid servers are listed together), set an optional title, choose the picture (listed by brand: « QNAP TS-464 », « Synology DS923+ », « UGREEN DXP4800 Plus »…), the sections to display and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
 
 ### Minimal
 
@@ -194,7 +197,7 @@ language: fr
 
 | Option | Card | Default | Description |
 |---|---|---|---|
-| `nas` | both | First NAS found | NAS to display (only needed with several NAS): the `UGNAS_device_id` attribute for UGREEN, the NAS device name for Synology DSM, QNAP, ASUSTOR, OpenMediaVault, Glances and Unraid (its device id when two NAS share a name; device ids from earlier versions are still read) — pick it in the visual editor |
+| `nas` | both | First NAS found | NAS to display (only needed with several NAS): the `UGNAS_device_id` attribute for UGREEN, the NAS device name for Synology DSM, QNAP, ASUSTOR, OpenMediaVault, TrueNAS, Glances and Unraid (its device id when two NAS share a name; device ids from earlier versions are still read) — pick it in the visual editor |
 | `title` | both | NAS name | Card title |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle under the title |
@@ -203,8 +206,8 @@ language: fr
 | `illustration_theme` | both | `auto` | Illustration theme: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_image` | both | `true` | Show the NAS picture |
 | `image` | both | NAS model | Picture to show: a model name (`DXP4800 Plus`, `DXP480T Plus`, `DH4300 Plus`, `DS923+`, `DS1821+`, `RS822+`, `TS-464`, `TVS-h674`, `TS-873AeU`… — see the [drawn models](#screenshots)) or an image URL (e.g. `/local/my-nas.png`). By default the picture follows the model reported by the integration; an unknown model of a known family is drawn from its bay count |
-| `url` | both | Device configuration URL | Web interface of the NAS, opened by a click on the NAS picture. By default the configuration URL of the NAS device in Home Assistant (the « Visit » link of the device page), set by the UGREEN NAS and Synology DSM integrations; the QNAP, ASUSTOR and Glances integrations have none, so set it for these NAS (e.g. `http://192.168.1.10:8080`) |
-| `brand_url` | both | Brand website | Website opened by a click on the header icon: [nas.ugreen.com](https://nas.ugreen.com), [synology.com](https://www.synology.com), [qnap.com](https://www.qnap.com) [asustor.com](https://www.asustor.com), [openmediavault.org](https://www.openmediavault.org), [Glances](https://nicolargo.github.io/glances/) or [unraid.net](https://unraid.net) by default |
+| `url` | both | Device configuration URL | Web interface of the NAS, opened by a click on the NAS picture. By default the configuration URL of the NAS device in Home Assistant (the « Visit » link of the device page), set by the UGREEN NAS, Synology DSM and TrueNAS Link integrations; the QNAP, ASUSTOR and Glances integrations have none, so set it for these NAS (e.g. `http://192.168.1.10:8080`) |
+| `brand_url` | both | Brand website | Website opened by a click on the header icon: [nas.ugreen.com](https://nas.ugreen.com), [synology.com](https://www.synology.com), [qnap.com](https://www.qnap.com) [asustor.com](https://www.asustor.com), [openmediavault.org](https://www.openmediavault.org), [truenas.com](https://www.truenas.com), [Glances](https://nicolargo.github.io/glances/) or [unraid.net](https://unraid.net) by default |
 | `show_system` | both | `true` | CPU, RAM and temperature gauges, uptime, CPU model |
 | `show_network` | both | `true` | Network download / upload |
 | `show_history` | both | `true` | 24 h curves behind the download / upload tiles (on the mini card, the rates then show as tiles above the footer instead of in it) and behind the CPU and RAM gauges and mini card bars (0–100 % scale), from the recorder's 5-minute statistics, fetched in one query (needs sensors with a `state_class`; a sensor without one simply gets no curve). Sections hidden with `show_system` / `show_network` are not fetched. Points sit at their time over the last 24 hours, and the curve breaks where data is missing |
@@ -496,6 +499,15 @@ Drawn ASUSTOR models, all the 83 of the manufacturer's resource page, one drawin
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/models-asustor.svg" alt="ASUSTOR NAS pictures" width="760"></p>
 
+### <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/truenas.svg" alt="" width="24"> TrueNAS
+
+A server read by TrueNAS Link, with two pools, one of them being scrubbed:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-truenas.png" alt="card truenas" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/card-truenas-dark.png" alt="card truenas dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-truenas.png" alt="mini card truenas" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/screenshots/mini-card-truenas-dark.png" alt="mini card truenas dark" width="400"> |
+
 ### <img src="https://raw.githubusercontent.com/juju35/ha-nas-card/main/images/snmp_device.svg" alt="" width="24"> SNMP Device
 
 A DS923+ read over SNMP:
@@ -548,6 +560,20 @@ The [ha-asustor](https://github.com/aubierr/ha-asustor) integration (SNMP) is di
 Select the server by its Home Assistant device name in either card. For `omv`, the card groups disks by configuration entry and shows their usage under **Volumes**. A disk needs no parent link. Reachability, updates and power buttons appear when the integration exposes them.
 
 For `openmediavault`, select the System device. Each percentage sensor on its Filesystem device represents one volume.
+
+### TrueNAS
+
+A server of [TrueNAS Link](https://github.com/anto294/homeassistant-truenas). Its device is called *System*: rename it in Home Assistant to give the card its name, or set `title`. With several servers, pick the one to show with `nas`.
+
+- **Volumes**: one per pool, with its ZFS state as the RAID chip: healthy, checking (a scrub), rebuilding (a resilver), degraded or failed. The boot pool is left out: its problems are among the critical alerts.
+- **Disks**: their temperature, model and size. TrueNAS Link gives no SMART status.
+- The status pill follows **Critical alerts** of TrueNAS.
+- **RAM** includes the ZFS cache (ARC), as TrueNAS Link reports it: a high value is normal. Raise its [thresholds](#thresholds) if it stays orange.
+- **Information** groups the updates of the **Apps**; the update of TrueNAS itself is the chip of the header.
+- The network tiles follow the first physical interface (`bond0`, `eth0`, `enp3s0`…).
+- No reboot nor shutdown button: TrueNAS Link offers these as actions, not as buttons.
+
+The names of the pools, disks and interfaces are read from the entity names: renaming these entities changes them in the card.
 
 ### SNMP Device
 
@@ -660,9 +686,9 @@ Contributions for additional languages are welcome!
 
 ## Credits
 
-UGREEN and its logo are trademarks of UGREEN Group; Synology, DSM and the Synology logo are trademarks of Synology Inc.; QNAP, QTS, QuTS hero and the QNAP logo are trademarks of QNAP Systems, Inc.; ASUSTOR, ADM and the ASUSTOR logo are trademarks of ASUSTOR Inc.; Unraid and the Unraid logo are trademarks of Lime Technology, Inc. The NAS pictures are drawings, not product photos. This project is not affiliated with UGREEN, Synology, QNAP, ASUSTOR or Lime Technology.
+UGREEN and its logo are trademarks of UGREEN Group; Synology, DSM and the Synology logo are trademarks of Synology Inc.; QNAP, QTS, QuTS hero and the QNAP logo are trademarks of QNAP Systems, Inc.; ASUSTOR, ADM and the ASUSTOR logo are trademarks of ASUSTOR Inc.; Unraid and the Unraid logo are trademarks of Lime Technology, Inc.; TrueNAS and the TrueNAS logo are trademarks of iXsystems, Inc. The NAS pictures are drawings, not product photos. This project is not affiliated with UGREEN, Synology, QNAP, ASUSTOR or Lime Technology.
 
-The Network UPS Tools logo comes from [its website](https://github.com/networkupstools/nut-website). The Arc logo comes from [its repository](https://github.com/AuxXxilium/arc). The OpenMediaVault and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
+The Network UPS Tools logo comes from [its website](https://github.com/networkupstools/nut-website). The Arc logo comes from [its repository](https://github.com/AuxXxilium/arc). The OpenMediaVault, TrueNAS and Glances logos come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
 
 ## License
 

@@ -154,18 +154,20 @@ export const osVersion = (v, brand) =>
         ? `ADM ${v}`
         : UNRAID_BRANDS.has(brand) && !/unraid/i.test(v)
           ? `Unraid ${v}`
+          : brand === "truenas" && !/truenas/i.test(v)
+            ? `TrueNAS ${v}`
           : v;
 
 export const isOk = (s) => !s || /^(normal|ok|good|healthy|safe|passed|idle|online|on|false)$/i.test(String(s.state));
 
-// Server status: UGREEN and QNAP report a word, Synology a safety binary sensor (on = issue found), Unraid the
+// Server status: UGREEN and QNAP report a word, Synology and TrueNAS a binary sensor (on = issue found, critical alert), Unraid the
 // array state (started) or the agent's system status (online).
 // An entity without value (NAS offline) is never "ok", whatever the brand.
 export const UNRAID_OK_RE = /^(started|online)$/i;
 export const statusOk = (nas, s) =>
   s && NO_VALUE.has(s.state)
     ? false
-    : nas.brand === "synology" && s
+    : /^(synology|truenas)$/.test(nas.brand) && s
       ? String(s.state) === "off"
       : UNRAID_BRANDS.has(nas.brand) && s
         ? UNRAID_OK_RE.test(String(s.state))
@@ -287,6 +289,8 @@ export const PALETTES = {
   // Unraid runs on any hardware: a dark home-server tower with Unraid's orange strip.
   omv: { top: "#374659", bottom: "#101823", front: "#172333", tray: "#243348", handle: "#425972", mark: "#98bbd9", accent: "#48b2ed" },
   unraid: { top: "#3a3c40", bottom: "#151618", front: "#121315", tray: "#212326", handle: "#383b40", mark: "#7a7e84", accent: "#f15a2c" },
+  // TrueNAS runs on any hardware: a dark server tower with the blue strip of its logo.
+  truenas: { top: "#39424a", bottom: "#12171b", front: "#10151a", tray: "#1e262c", handle: "#35414a", mark: "#7f8c96", accent: "#0095d5" },
   // SNMP Device reads any machine: a neutral dark tower with the strip of its icon.
   snmp: { top: "#3e4250", bottom: "#14161d", front: "#12141a", tray: "#21242e", handle: "#393e4c", mark: "#7f8596", accent: "#6e8bff" },
   // Glances runs on any hardware: a neutral dark tower with Glances' green strip.
@@ -504,6 +508,7 @@ export const nasSvg = (model, brand) => {
   const b = (/^FS\d/.test(m) && brand === "asustor" ? "asustor" : brandOfModel(m)) || brand || "ugreen";
   if (b === "asustor") return asustorSvg(m);
   if (b === "omv") return towerSvg(4, PALETTES.omv);
+  if (b === "truenas") return towerSvg(6, PALETTES.truenas);
   if (b === "glances") return towerSvg(4, PALETTES.glances);
   if (b === "snmp") return towerSvg(4, PALETTES.snmp);
   if (b === "manual") return towerSvg(4, PALETTES.synology);
@@ -521,7 +526,7 @@ export const nasSvg = (model, brand) => {
 export const nasPicture = (image, model, brand) =>
   /^(https?:|\/|data:)/.test(image || "") ? image : `data:image/svg+xml,${encodeURIComponent(nasSvg(image || model, brand))}`;
 
-export const BRAND_NAMES = { ugreen: "UGREEN", synology: "Synology", qnap: "QNAP", asustor: "ASUSTOR", unraid: "Unraid", unraid_agent: "Unraid", omv: "OpenMediaVault", glances: "Glances", snmp: "SNMP Device", manual: "Server" };
+export const BRAND_NAMES = { ugreen: "UGREEN", synology: "Synology", qnap: "QNAP", asustor: "ASUSTOR", unraid: "Unraid", unraid_agent: "Unraid", omv: "OpenMediaVault", truenas: "TrueNAS", glances: "Glances", snmp: "SNMP Device", manual: "Server" };
 // The brand a NAS is drawn and named with: its maker's when SNMP Device tells it, else that of its integration.
 export const lookOf = (nas) => nas.maker || nas.brand;
 export const BRAND_SITES = {
@@ -530,6 +535,7 @@ export const BRAND_SITES = {
   qnap: "https://www.qnap.com",
   asustor: "https://www.asustor.com",
   omv: "https://www.openmediavault.org",
+  truenas: "https://www.truenas.com",
   glances: "https://nicolargo.github.io/glances/",
   snmp: "https://github.com/juju35/ha-snmp-device",
   unraid: "https://unraid.net",
@@ -574,6 +580,8 @@ BRAND_LOGOS.unraid_agent = BRAND_LOGOS.unraid;
 BRAND_LOGOS.omv = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xml%3Aspace%3D%22preserve%22%20id%3D%22svg4578%22%20x%3D%220%22%20y%3D%220%22%20version%3D%221.1%22%20viewBox%3D%220%20-0.05%20512%20512%22%3E%3Cstyle%3E.st2%7Bfill%3A%23fff%7D%3C%2Fstyle%3E%3Cg%20id%3D%22layer1%22%20transform%3D%22translate%28-130.696%20-505.148%29%22%3E%3Cpath%20d%3D%22M631.2%201017.1h-489c-6.4%200-11.5-5.1-11.5-11.5v-489c0-6.4%205.1-11.5%2011.5-11.5h489c6.4%200%2011.5%205.1%2011.5%2011.5v489c0%206.4-5.2%2011.5-11.5%2011.5%22%20style%3D%22fill%3A%235dacdf%22%2F%3E%3Cg%20id%3D%22g4145%22%3E%3Cpath%20id%3D%22rect3772-1-2-9-1-9%22%20d%3D%22M187.7%20573.5h398c4.1%200%207.4%203.3%207.4%207.4v360.4c0%204.1-3.3%207.4-7.4%207.4h-398c-4.1%200-7.4-3.3-7.4-7.4V581c0-4.1%203.3-7.5%207.4-7.5z%22%20style%3D%22fill%3Anone%3Bstroke%3A%23fff%3Bstroke-width%3A4.7859%22%2F%3E%3Cg%20id%3D%22g4372%22%20transform%3D%22translate%28-228.617%20-1077.89%29scale%282.34953%29%22%3E%3Cpath%20id%3D%22path23-4-1-6-9-0%22%20d%3D%22M197%20724.4c-1.5%200-2.8%201.1-2.8%202.6v28.3c0%201.4%201.2%202.6%202.8%202.6h129.8c1.5%200%202.8-1.2%202.8-2.6V727c0-1.4-1.2-2.6-2.8-2.6zm15.8%206.8c5.5%200%209.9%204.5%209.9%209.9%200%205.5-4.5%209.9-9.9%209.9-5.5%200-9.9-4.5-9.9-9.9-.1-5.5%204.4-9.9%209.9-9.9m0%204.7c-2.9%200-5.2%202.3-5.2%205.2s2.3%205.2%205.2%205.2%205.2-2.3%205.2-5.2-2.4-5.2-5.2-5.2%22%20class%3D%22st2%22%2F%3E%3Cpath%20id%3D%22path23-4-1-8-7-5%22%20d%3D%22M197%20766c-1.5%200-2.8%201.1-2.8%202.6v28.3c0%201.4%201.2%202.6%202.8%202.6h129.8c1.5%200%202.8-1.2%202.8-2.6v-28.3c0-1.4-1.2-2.6-2.8-2.6zm15.8%206.8c5.5%200%209.9%204.5%209.9%209.9%200%205.5-4.5%209.9-9.9%209.9-5.5%200-9.9-4.5-9.9-9.9-.1-5.5%204.4-9.9%209.9-9.9m0%204.7c-2.9%200-5.2%202.3-5.2%205.2s2.3%205.2%205.2%205.2%205.2-2.3%205.2-5.2c0-2.8-2.4-5.2-5.2-5.2%22%20class%3D%22st2%22%2F%3E%3Cpath%20id%3D%22path23-4-1-8-3-8-73%22%20d%3D%22M197%20807.6c-1.5%200-2.8%201.1-2.8%202.6v28.3c0%201.4%201.2%202.6%202.8%202.6h129.8c1.5%200%202.8-1.2%202.8-2.6v-28.3c0-1.4-1.2-2.6-2.8-2.6zm15.8%206.8c5.5%200%209.9%204.5%209.9%209.9%200%205.5-4.5%209.9-9.9%209.9-5.5%200-9.9-4.5-9.9-9.9-.1-5.5%204.4-9.9%209.9-9.9m0%204.7c-2.9%200-5.2%202.3-5.2%205.2s2.3%205.2%205.2%205.2%205.2-2.3%205.2-5.2c0-2.8-2.4-5.2-5.2-5.2%22%20class%3D%22st2%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E";
 // Dashboard Icons (images/glances.svg).
 BRAND_LOGOS.glances = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20xml:space=%22preserve%22%20id=%22Layer_1%22%20x=%220%22%20y=%220%22%20version=%221.1%22%20viewBox=%2224.6%201.3%20462.81%20509.4%22%3E%3Cstyle%3E.st0%7Bfill-rule:evenodd;clip-rule:evenodd;fill:%2357cb6a%7D%3C/style%3E%3Cpath%20d=%22M279.4%2061.9c-47.8%200-91.5%2017.3-125.4%2045.9l-39.2-46.3C159.3%2024%20216.7%201.3%20279.4%201.3S399.6%2024%20444%2061.5l-39.2%2046.3C371%2079.1%20327.2%2061.9%20279.4%2061.9%22%20class=%22st0%22/%3E%3Cpath%20d=%22M81.1%20270.6c9.8-32.1%2025.6-60.6%2047.6-85.6-5.3.7-10.5%202.2-15.5%204.5-.3-.2-.5-.3-.7-.5s-.5-.3-.7-.5c18.6-27.8%2042-50.6%2070.1-68.6-16.9-28.2-25.5-58.7-26-91.6%2038.4%206.2%2070.8%2023.4%2097.1%2051.6%2046.8%208.1%2089.2%2026.2%20127.2%2054.1%209.4%206.7%2016.6%2015.2%2021.5%2025.5q3.3%2012%206%2024c3.3%207.3%208.2%2013.5%2014.5%2018.5q12.3%2010.8%2027%2018%2018.6%205.85%2038.1%207.5c.7%209.9-1.9%2018.9-7.5%2027-21.2%2015.9-45.1%2022.1-71.6%2018.5-21.9-3.8-43.8-7.6-65.6-11.5-16.8.5-26.5%209.1-29.1%2026-1.6%2014.1%201.4%2027.1%209%2039.1%203.8%205.9%207.8%2011.5%2012%2017%2011.7%2013.2%2024.3%2025.6%2037.6%2037.1-6.8%201.9-13.8%203.1-21%203.5%207.4%204.4%2016.3%2010%2025.5%2015.8%2015.7%209.9%2032.5%2020.6%2045.6%2027.2-54.3%2031.5-113%2065.4-234.4%2019.6-52.1-19.7-92.4-55.2-106.6-91.8-12.5-31.6-9.9-52.4-.1-84.4m239.4-98.5c24.7%2014.2%2053.2%2011%2053.2%2011s-10.1-28.7-34.7-42.9-54.5-8.6-54.5-8.6%2011.4%2026.2%2036%2040.5%22%20style=%22fill-rule:evenodd;clip-rule:evenodd;fill:%23080808%22/%3E%3Cpath%20d=%22M324%20363.6c-5.7-.3-11.4-.8-17-1.5%2020.8%2015.9%2036.8%2035.6%2048.1%2059.1-4.8-1.6-9.8-2.8-15-3.5%204%209.6%208%2019.3%2012%2029-65.9%2019.2-127.1%209.5-183.7-29-.7-5.7-.7-11.3%200-17%201.3-12.1%203-24.1%205-36.1-9.9%2011.9-17.2%2025.2-22%2040.1l-6.5-6.5c2.9-21.6%209.5-42%2020-61.1-2.3.4-4.6.4-7%200%201.2.9%201.2%201.7%200%202.5-4.7%203.3-9.4%206.7-14%2010%2013.2-28.7%2032.2-52.9%2057.1-72.6%206.9-4.6%2014.3-8.5%2022-11.5%202.1%2013.4%205.6%2026.4%2010.5%2039.1.6%201.6%201.6%203%203%204%209.7-18.2%2021.6-34.9%2035.5-50.1l-1-1c-11.5%206.3-21.7%2014.3-30.5%2024-4-11-6.3-22.4-7-34-.4-.9-1.1-1.6-2-2-15.7%205.5-30.3%2012.8-44.1%2022q8.4-27.15%2025.5-50.1c-1.9-1.1-3.9-1.3-6-.5-6.3%201.9-12.7%203.8-19%205.5v-1c18.5-21.6%2041.8-35%2070.1-40.1-7.5-3.3-15.1-6.2-23-8.5q30.75-.3%2059.1%2012c26%2013%2051.3%2027%2076.1%2042.1%2026.4%2015.4%2054.7%2021.7%2085.1%2019%205.7-2.8%2010.7-2%2015%202.5-17%2013.6-36.3%2018.8-58.1%2015.5-17.8-3.2-35.5-6.8-53.1-11-42.5-9.2-62.7%207.9-60.6%2051.6%201.1%2010.4%203.8%2020.4%208%2030%205.4%2010.1%2011.2%2019.8%2017.5%2029.1M216.9%2075.2c-8.8-4.6-17.8-8.9-27-13l-1%201c4.4%206.9%208.4%2014.1%2012%2021.5-3.6-1-6.9-2.9-10-5.5l-1%201c1.5%206.7%202.8%2013.3%204%2020-11.4-15.6-19.1-32.9-23-52.1%2017.8%204.9%2033.2%2013.9%2046%2027.1%22%20style=%22fill-rule:evenodd;clip-rule:evenodd;opacity:.976;fill:%23383838%22/%3E%3Cpath%20d=%22M154.1%20107.8C112%20143.5%2085.3%20196.6%2085.3%20256c0%20107.2%2086.9%20194.1%20194.1%20194.1%2040.1%200%2077.2-12.1%20108.1-32.9V311.5h60.6v135.9l-11.6%209.1c-43.3%2034-97.9%2054.2-157.2%2054.2-140.7%200-254.7-114-254.7-254.7%200-78%2035.1-147.8%2090.2-194.5z%22%20class=%22st0%22/%3E%3Cpath%20d=%22M326.1%20168.1v-17.2c-.4.4-1%20.8-1.7%201.3-.6.4-1.3.8-2%201.1s-1.4.7-2.1%201-1.3.5-1.8.7v-5.1c.6-.2%201.3-.6%202-1.1.8-.5%201.5-1%202.3-1.5.7-.6%201.4-1.1%202-1.6q.9-.75%201.2-1.2h5.6v23.7h-5.5z%22%20style=%22fill:%2357cb6a%22/%3E%3C/svg%3E";
+// Dashboard Icons (images/truenas.svg).
+BRAND_LOGOS.truenas = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%2010%2090%2071%22%3E%3Cg%20fill=%22none%22%3E%3Cpath%20fill=%22%2331BEEC%22%20d=%22M90%2038.197v19.137L48.942%2080.999V61.864z%22/%3E%3Cpath%20fill=%22%230095D5%22%20d=%22M41.086%2061.863V81L0%2057.333V38.197l18.566%2010.687q.03.025.067.04z%22/%3E%3Cpath%20fill=%22%23AEADAE%22%20d=%22m61.621%2045.506-16.607%209.576-16.622-9.576%2016.622-9.575z%22/%3E%3Cpath%20fill=%22%230095D5%22%20d=%22M86.086%2031.416%2069.464%2040.99%2048.942%2029.15V10z%22/%3E%3Cpath%20fill=%22%2331BEEC%22%20d=%22M41.086%2010v19.15l-20.55%2011.827-16.621-9.561z%22/%3E%3C/g%3E%3C/svg%3E";
 // SNMP Device: the icon of the integration (images/snmp_device.svg).
 BRAND_LOGOS.snmp = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20256%20256%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%236E8BFF%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%233D4FD0%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22s%22%20x1=%220%22%20y1=%220%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%23fff%22%20stop-opacity=%22.22%22/%3E%3Cstop%20offset=%22.5%22%20stop-color=%22%23fff%22%20stop-opacity=%220%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x=%228%22%20y=%228%22%20width=%22240%22%20height=%22240%22%20rx=%2256%22%20fill=%22url(%23g)%22/%3E%3Crect%20x=%228%22%20y=%228%22%20width=%22240%22%20height=%22240%22%20rx=%2256%22%20fill=%22url(%23s)%22/%3E%3Cg%20transform=%22translate(46%2038)%20scale(5.3)%22%20fill=%22%23fff%22%3E%3Cpath%20d=%22M13,18H14A1,1%200%200,1%2015,19H22V21H15A1,1%200%200,1%2014,22H10A1,1%200%200,1%209,21H2V19H9A1,1%200%200,1%2010,18H11V16H8A1,1%200%200,1%207,15V3A1,1%200%200,1%208,2H16A1,1%200%200,1%2017,3V15A1,1%200%200,1%2016,16H13V18M13,6H14V4H13V6M9,4V6H11V4H9M9,8V10H11V8H9M9,12V14H11V12H9Z%22/%3E%3C/g%3E%3Ccircle%20cx=%22196%22%20cy=%22196%22%20r=%2246%22%20fill=%22%23fff%22/%3E%3Ccircle%20cx=%22196%22%20cy=%22196%22%20r=%2239%22%20fill=%22%233D4FD0%22/%3E%3Cg%20transform=%22translate(173%20173)%20scale(1.9)%22%20fill=%22%23fff%22%3E%3Cpath%20d=%22M9,3L5,7H8V14H10V7H13M16,17V10H14V17H11L15,21L19,17H16Z%22/%3E%3C/g%3E%3C/svg%3E";
 export const UGREEN_LOGO = `<svg viewBox="31.54 11.44 86.93 129.63"><defs><linearGradient id="ug-logo" x1="75" y1="10.18" x2="75" y2="137.54" gradientUnits="userSpaceOnUse">
