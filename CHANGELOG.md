@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.39.0 - 2027-01-02
 
 ### Features
 - **TrueNAS** ([TrueNAS Link](https://github.com/anto294/homeassistant-truenas)): the server is found like the others, with its CPU, memory, CPU temperature, uptime and network, its pools (used space, and their state: healthy, scrub, resilver, degraded…), its disks (temperature, model, size), its critical alerts, and the updates of TrueNAS and of its apps (#150).
