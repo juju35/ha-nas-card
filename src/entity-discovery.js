@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // Entity discovery
 // ---------------------------------------------------------------------------
+import { urlHost } from "./helpers.js";
 import { REGISTRY_PLATFORMS, deviceName, registryNasValue, registryRoots, rootDevice, set } from "./entity-discovery-2.js";
 
 // Entity ids end with the sensor key, optionally followed by "_<n>" when Home Assistant
@@ -61,7 +62,9 @@ export const listNas = (hass) => {
   const list = [...ids.entries()].map(([value, label]) => ({ value, label }));
   for (const brand of Object.keys(REGISTRY_PLATFORMS))
     for (const rootId of [...registryRoots(hass, brand).keys()].sort()) {
-      const label = deviceName(hass.devices[rootId]) || rootId;
+      // Every server of TrueNAS Link is called "System": its address tells it apart.
+      const dev = hass.devices[rootId];
+      const label = brand === "truenas" && !dev.name_by_user ? ["TrueNAS", urlHost(dev.configuration_url)].filter(Boolean).join(" · ") : deviceName(dev) || rootId;
       list.push({ value: registryNasValue(hass, rootId), label });
     }
   return list;

@@ -2,6 +2,7 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { packageRows } from "./packages.js";
+import { TRUENAS_BRAND, truenasFacts } from "./truenas.js";
 import { arcRows } from "./arc.js";
 import { ICONS } from "./core.js";
 import { attrBytes, bootAge, deviceUrl, diskHealth, diskChecks, dotClass, durationSeconds, esc, fmtBytes, fmtRate, fmtUptime, num, lookOf, osVersion, raidEntity, ramPair, ramUsedBytes, svgIcon, temperature, toBps, toBytes, urlHost, webUrl } from "./helpers.js";
@@ -259,7 +260,7 @@ export class NasCard extends NasBase {
     // A separate Ping sensor can be off even when DSM is returning live data.
     // Rely on each package entity's availability and leave power controls alone.
     if (!nas.packages?.length || this._config.show_packages === false) return "";
-    const kinds = Object.fromEntries(nas.packages.map((id) => [id, PACKAGE_KINDS[this._hass.entities?.[id]?.translation_key]]));
+    const kinds = Object.fromEntries(nas.packages.map((id) => [id, nas.brand === TRUENAS_BRAND ? "app" : PACKAGE_KINDS[this._hass.entities?.[id]?.translation_key]]));
     const rows = packageRows(nas, this._hass.states, this._s(this._config.community_packages_entity), Date.now(), kinds);
     if (!rows.length) return "";
     const label = (key) => esc(this._t(key));
@@ -267,8 +268,8 @@ export class NasCard extends NasBase {
     const summary = [];
     const tone = (status) => order.indexOf(status) < 2 ? "warn" : status === "up_to_date" ? "ok" : "na";
     let details = "";
-    const source = (r) => (r.community ? label("package_community") : r.kind === "plugin" ? label("package_plugins") : r.kind === "container" ? "Docker" : "DSM");
-    const sources = [label("package_plugins"), "Docker", "DSM", label("package_community")].filter((x) => rows.some((r) => source(r) === x));
+    const source = (r) => (r.community ? label("package_community") : r.kind === "plugin" ? label("package_plugins") : r.kind === "container" ? "Docker" : r.kind === "app" ? "Apps" : "DSM");
+    const sources = [label("package_plugins"), "Docker", "Apps", "DSM", label("package_community")].filter((x) => rows.some((r) => source(r) === x));
     for (const title of sources) {
       const group = rows.filter((r) => source(r) === title);
       const counts = order.map((status) => {
@@ -649,12 +650,13 @@ export class NasCard extends NasBase {
       if (health?.cls === "crit" || level === "crit" || level === "warn") alerts++;
       if (health?.cls === "crit" || level === "crit") critical = true;
       if (!open) continue;
+      const facts = truenasFacts(this._s(d.facts));
       const hours = num(this._s(d.power_on_hours));
-      const size = toBytes(this._s(d.size)) ?? attrBytes(this._s(d.usage), UNRAID_SIZE_ATTRS.total); // Unraid: an attribute
+      const size = toBytes(this._s(d.size)) ?? attrBytes(this._s(d.usage), UNRAID_SIZE_ATTRS.total) ?? facts.size; // Unraid, TrueNAS: an attribute
       items.push(`<div class="disk clickable" role="button" tabindex="0" data-key="${esc(`${pn}-${dn}`)}" data-entity="${d.temperature || d.status || ""}">
         <div class="top">${svgIcon(ICONS.disk)}<span>${esc(this._text(d.label) || d.labelText || this._t("disk_n").replace("{n}", dno))}</span>
           ${health ? `<span class="dot ${health.cls}" title="${esc(health.title ?? this._dotTitle(health.state))}"></span>` : ""}</div>
-        <div class="model">${esc(this._text(d.model) || d.modelText || "")}</div>
+        <div class="model">${esc(this._text(d.model) || d.modelText || facts.model)}</div>
         ${this._diskChecks(d)}
         <div class="meta">
           <span class="temp ${level}">${temp.text}</span>
